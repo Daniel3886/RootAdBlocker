@@ -92,8 +92,6 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <compilerArgs>
-                        <!-- Report every compiler warning and fail the build on any.
-                             -processing is noise from annotation processors (Lombok). -->
                         <arg>-Xlint:all,-processing</arg>
                         <arg>-Werror</arg>
                     </compilerArgs>
@@ -111,7 +109,6 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <plugin>
-                <!-- mvn spotless:apply formats the code; mvn verify fails if it isn't formatted. -->
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
                 <version>3.11.0</version>

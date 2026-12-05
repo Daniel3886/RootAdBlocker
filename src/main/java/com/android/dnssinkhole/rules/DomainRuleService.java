@@ -19,9 +19,6 @@ public class DomainRuleService {
         this.events = events;
     }
 
-    /**
-     * Snapshot of every rule as domain -> type, for features that keep their own cache.
-     */
     @Transactional(readOnly = true)
     public Map<String, RuleType> currentRules() {
         return domainRuleRepository.findAll().stream()
