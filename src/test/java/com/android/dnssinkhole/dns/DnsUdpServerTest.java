@@ -1,8 +1,19 @@
 package com.android.dnssinkhole.dns;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.android.dnssinkhole.blocklist.BlocklistService;
 import com.android.dnssinkhole.config.TestProperties;
 import com.android.dnssinkhole.query.QueryLogWriter;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,18 +27,6 @@ import org.xbill.DNS.Rcode;
 import org.xbill.DNS.Record;
 import org.xbill.DNS.Section;
 import org.xbill.DNS.Type;
-
-import java.io.IOException;
-import java.lang.reflect.Field;
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DnsUdpServerTest {
@@ -118,7 +117,7 @@ class DnsUdpServerTest {
         DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
         client.receive(packet);
         Message response = new Message(packet.getData());
-        assertEquals(1, response.getSectionArray(Section.QUESTION).length);
+        assertEquals(1, response.getSection(Section.QUESTION).size());
         return response;
     }
 }

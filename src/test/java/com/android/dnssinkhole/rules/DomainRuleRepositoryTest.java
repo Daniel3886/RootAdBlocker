@@ -1,13 +1,12 @@
 package com.android.dnssinkhole.rules;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
-
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
 class DomainRuleRepositoryTest {
@@ -29,7 +28,8 @@ class DomainRuleRepositoryTest {
     void uniquenessConstraintWorks() {
         domainRuleRepository.saveAndFlush(new DomainRule("ads.example.com", RuleType.BLOCK));
 
-        assertThrows(DataIntegrityViolationException.class, () ->
-                domainRuleRepository.saveAndFlush(new DomainRule("ads.example.com", RuleType.BLOCK)));
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> domainRuleRepository.saveAndFlush(new DomainRule("ads.example.com", RuleType.BLOCK)));
     }
 }

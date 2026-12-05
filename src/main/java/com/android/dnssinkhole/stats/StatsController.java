@@ -21,8 +21,6 @@ class StatsController {
     @GetMapping
     StatsResponse stats() {
         return new StatsResponse(
-                blocklistService.staticListSize(),
-                queryLogService.totalQueries(),
-                queryLogService.blockedQueries());
+                blocklistService.staticListSize(), queryLogService.totalQueries(), queryLogService.blockedQueries());
     }
 }

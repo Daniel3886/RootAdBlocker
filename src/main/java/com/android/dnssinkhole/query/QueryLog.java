@@ -1,11 +1,10 @@
 package com.android.dnssinkhole.query;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.Instant;
 
 @Entity
 @Table(name = "query_log", indexes = @Index(name = "idx_query_log_timestamp", columnList = "timestamp"))

@@ -2,5 +2,4 @@ package com.android.dnssinkhole.rules;
 
 import jakarta.validation.constraints.NotBlank;
 
-record RuleRequest(@NotBlank String domain) {
-}
+record RuleRequest(@NotBlank String domain) {}

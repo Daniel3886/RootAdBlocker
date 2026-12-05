@@ -1,8 +1,7 @@
 package com.android.dnssinkhole.rules;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 interface DomainRuleRepository extends JpaRepository<DomainRule, Long> {
     Optional<DomainRule> findByDomain(String domain);

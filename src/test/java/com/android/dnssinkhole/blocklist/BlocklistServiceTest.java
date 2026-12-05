@@ -1,26 +1,25 @@
 package com.android.dnssinkhole.blocklist;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
 import com.android.dnssinkhole.config.TestProperties;
 import com.android.dnssinkhole.rules.DomainRuleDeletedEvent;
 import com.android.dnssinkhole.rules.DomainRuleSavedEvent;
 import com.android.dnssinkhole.rules.DomainRuleService;
 import com.android.dnssinkhole.rules.RuleType;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BlocklistServiceTest {
@@ -47,8 +46,8 @@ class BlocklistServiceTest {
                 0.0.0.0 44chan.me
                 """);
 
-        blocklistService = new BlocklistService(domainRuleService,
-                TestProperties.withBlocklistDir(blocklistDir.toString()));
+        blocklistService =
+                new BlocklistService(domainRuleService, TestProperties.withBlocklistDir(blocklistDir.toString()));
     }
 
     private void initWithRules(Map<String, RuleType> rules) {

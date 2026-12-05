@@ -1,13 +1,12 @@
 package com.android.dnssinkhole.rules;
 
 import com.android.dnssinkhole.common.DomainNames;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DomainRuleService {
@@ -46,8 +45,7 @@ public class DomainRuleService {
 
     @Transactional
     void delete(Long id) {
-        DomainRule rule = domainRuleRepository.findById(id)
-                .orElseThrow(() -> new RuleNotFoundException(id));
+        DomainRule rule = domainRuleRepository.findById(id).orElseThrow(() -> new RuleNotFoundException(id));
         domainRuleRepository.delete(rule);
         events.publishEvent(new DomainRuleDeletedEvent(rule.getDomain()));
     }
@@ -55,7 +53,8 @@ public class DomainRuleService {
     private DomainRule saveRule(String rawDomain, RuleType type) {
         String domain = normalizeAndValidate(rawDomain);
 
-        DomainRule rule = domainRuleRepository.findByDomain(domain)
+        DomainRule rule = domainRuleRepository
+                .findByDomain(domain)
                 .map(existing -> {
                     existing.changeTypeTo(type);
                     return existing;

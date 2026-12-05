@@ -4,8 +4,7 @@ import java.time.Duration;
 
 public final class TestProperties {
 
-    private TestProperties() {
-    }
+    private TestProperties() {}
 
     public static SinkholeProperties withBlocklistDir(String dir) {
         return new SinkholeProperties(
