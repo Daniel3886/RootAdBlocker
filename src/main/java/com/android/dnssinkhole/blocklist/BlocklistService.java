@@ -77,7 +77,6 @@ public class BlocklistService {
         log.info("Loaded {} block/allow rules from the database", fresh.size());
     }
 
-    // AFTER_COMMIT: a rule that rolls back must never reach the in-memory cache.
     @TransactionalEventListener
     void onRuleSaved(DomainRuleSavedEvent event) {
         overrides.put(event.domain(), event.type());
