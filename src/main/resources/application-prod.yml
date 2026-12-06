@@ -1,0 +1,18 @@
+# Active with --spring.profiles.active=prod.
+# Only values that differ from application.yml belong here. The same .env
+# variables still apply; the defaults after the colon are the device values.
+sinkhole:
+  # Rooted device: bind the standard DNS port so clients need no extra setup.
+  listen-port: ${SINKHOLE_LISTEN_PORT:53}
+  # Low-spec hardware: fewer threads and a shorter history keep memory and
+  # storage use down.
+  worker-threads: ${SINKHOLE_WORKER_THREADS:2}
+  query-log:
+    retention-days: ${SINKHOLE_QUERY_LOG_RETENTION_DAYS:3}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health

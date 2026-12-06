@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Starts the sinkhole on a rooted Android device with the android profile.
+# Starts the sinkhole on a rooted Android device with the prod profile.
 # Run it from anywhere; paths resolve against the repository root.
 set -euo pipefail
 
@@ -12,4 +12,4 @@ if [ ! -f "$JAR" ]; then
 fi
 
 # su starts a clean environment, so pass the profile and java path explicitly.
-exec su -c "cd '$PWD' && '$(command -v java)' -jar '$JAR' --spring.profiles.active=android $*"
+exec su -c "cd '$PWD' && '$(command -v java)' -jar '$JAR' --spring.profiles.active=prod $*"
