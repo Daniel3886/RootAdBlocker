@@ -1,0 +1,108 @@
+name: Dependabot fix
+
+# When CI fails on a Dependabot PR, Claude compares the branch with main, fixes
+# the breakage and pushes one commit. workflow_run is used because workflows
+# triggered by Dependabot itself get no repository secrets.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  fix:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      github.event.workflow_run.event != 'push'
+    concurrency:
+      group: dependabot-fix-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      FAILED_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Decide whether to run
+        id: guard
+        run: |
+          head_sha=$(gh api "repos/$GH_REPO/branches/$BRANCH" --jq .commit.sha 2>/dev/null || true)
+          if [ "$head_sha" != "$FAILED_SHA" ]; then
+            echo "Branch moved on since this CI run; nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          author=$(gh api "repos/$GH_REPO/commits/$head_sha" --jq .author.login)
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          if [ -z "$pr" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$author" != "dependabot[bot]" ]; then
+            gh pr comment "$pr" --body "CI still fails after the automated fix (run $RUN_ID). This needs a human look."
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.guard.outputs.run == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        if: steps.guard.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Save failing CI log
+        if: steps.guard.outputs.run == 'true'
+        run: gh run view "$RUN_ID" --log-failed | tail -n 400 > "$RUNNER_TEMP/ci-failure.log"
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.guard.outputs.run == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            This is a Dependabot PR (#${{ steps.guard.outputs.pr }}, branch ${{ github.event.workflow_run.head_branch }})
+            whose CI (`mvn -B verify`, JDK 17) fails. The failing log is at ${{ runner.temp }}/ci-failure.log.
+
+            1. Run `git diff origin/main...HEAD` to see which dependency versions changed.
+            2. Read the log and find what the upgrade broke (removed or renamed APIs,
+               changed defaults, new deprecations treated as errors, test behaviour changes).
+            3. Make the smallest change to the code, tests or pom.xml that makes it work
+               on the new versions. Keep the upgrade itself; do not revert or pin the
+               bumped dependency back to the main version.
+            4. Run `mvn -B verify` and repeat until it passes.
+            5. Do not commit. Finish with a short summary of the cause and the fix.
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(mvn:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Bash(cat:*),Bash(ls:*)"
+
+      - name: Commit, push and re-run CI
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            gh pr comment "${{ steps.guard.outputs.pr }}" --body "The automated fix made no changes. This needs a human look (CI run $RUN_ID)."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix: adapt code to dependency update"
+          git push origin "HEAD:$BRANCH"
+          # Pushes made with GITHUB_TOKEN don't start workflows, so start CI explicitly.
+          gh workflow run ci.yml --ref "$BRANCH"
+          gh pr comment "${{ steps.guard.outputs.pr }}" --body "Pushed an automated fix for the failing CI run $RUN_ID. CI is running again; auto-merge proceeds if it passes."
