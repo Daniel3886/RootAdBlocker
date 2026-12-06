@@ -152,10 +152,11 @@ jobs:
       - name: Apply, commit, push and re-run CI
         run: |
           patch="$RUNNER_TEMP/fix.patch"
-          if grep -q '^\.github/' <<< "$(git apply --numstat "$patch" | cut -f3)"; then
+          git apply --index "$patch"
+          # Pathspec check, so quoted or unusual file names can't slip past.
+          if ! git diff --cached --quiet -- .github; then
             echo "Patch touches .github/; refusing."; exit 1
           fi
-          git apply --index "$patch"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "fix: adapt code to dependency update"
