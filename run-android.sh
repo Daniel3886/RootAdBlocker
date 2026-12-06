@@ -11,5 +11,15 @@ if [ ! -f "$JAR" ]; then
     exit 1
 fi
 
+# Wraps a value in single quotes so the shell started by su reads it back as
+# exactly one argument, even if it contains spaces or quotes.
+quote() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
 # su starts a clean environment, so pass the profile and java path explicitly.
-exec su -c "cd '$PWD' && '$(command -v java)' -jar '$JAR' --spring.profiles.active=prod $*"
+cmd="cd $(quote "$PWD") && $(quote "$(command -v java)") -jar $(quote "$JAR") --spring.profiles.active=prod"
+for arg in "$@"; do
+    cmd+=" $(quote "$arg")"
+done
+exec su -c "$cmd"
