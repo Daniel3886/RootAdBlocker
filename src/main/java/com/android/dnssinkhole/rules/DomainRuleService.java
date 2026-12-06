@@ -51,7 +51,7 @@ public class DomainRuleService {
         String domain = normalizeAndValidate(rawDomain);
 
         DomainRule rule = domainRuleRepository
-                .findByDomain(domain)
+                .findByDomainForUpdate(domain)
                 .map(existing -> {
                     existing.changeTypeTo(type);
                     return existing;

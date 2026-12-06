@@ -22,9 +22,9 @@ management:
     web:
       exposure:
         include:
-        - health
-        - info
-        - metrics
+          - health
+          - info
+          - metrics
 
 server:
   port: ${SERVER_PORT:8080}

@@ -1,6 +1,8 @@
 package com.android.dnssinkhole.rules;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -18,7 +20,7 @@ class DomainRuleRepositoryTest {
     void findByDomainReturnsMatch() {
         domainRuleRepository.save(new DomainRule("ads.example.com", RuleType.BLOCK));
 
-        Optional<DomainRule> rule = domainRuleRepository.findByDomain("ads.example.com");
+        Optional<DomainRule> rule = domainRuleRepository.findByDomainForUpdate("ads.example.com");
 
         assertTrue(rule.isPresent());
         assertEquals(RuleType.BLOCK, rule.get().getType());

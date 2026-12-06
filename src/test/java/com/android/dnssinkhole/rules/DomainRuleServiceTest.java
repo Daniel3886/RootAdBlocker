@@ -31,7 +31,7 @@ class DomainRuleServiceTest {
 
     @Test
     void blockDomainNormalizesDomainAndPublishesEvent() {
-        when(domainRuleRepository.findByDomain("ads.example.com")).thenReturn(Optional.empty());
+        when(domainRuleRepository.findByDomainForUpdate("ads.example.com")).thenReturn(Optional.empty());
         when(domainRuleRepository.save(any(DomainRule.class))).thenAnswer(inv -> inv.getArgument(0));
 
         DomainRule saved = domainRuleService.blockDomain("  Ads.Example.COM. ");
@@ -44,7 +44,7 @@ class DomainRuleServiceTest {
     @Test
     void allowDomainChangesTypeOfExistingRule() {
         DomainRule existing = new DomainRule("ads.example.com", RuleType.BLOCK);
-        when(domainRuleRepository.findByDomain("ads.example.com")).thenReturn(Optional.of(existing));
+        when(domainRuleRepository.findByDomainForUpdate("ads.example.com")).thenReturn(Optional.of(existing));
         when(domainRuleRepository.save(existing)).thenReturn(existing);
 
         DomainRule saved = domainRuleService.allowDomain("ads.example.com");

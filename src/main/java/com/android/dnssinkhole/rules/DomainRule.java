@@ -1,6 +1,14 @@
 package com.android.dnssinkhole.rules;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -22,6 +30,9 @@ class DomainRule {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private RuleType type;
+
+    @Version
+    private Long version;
 
     DomainRule(String domain, RuleType type) {
         this.domain = Objects.requireNonNull(domain, "domain");
