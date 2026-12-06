@@ -1,14 +1,7 @@
-package com.android.dnssinkhole.querylog;
+package com.android.dnssinkhole.query;
 
 import com.android.dnssinkhole.config.SinkholeProperties;
-import com.android.dnssinkhole.model.QueryLog;
-import com.android.dnssinkhole.repository.QueryLogRepository;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -16,11 +9,14 @@ import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicLong;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class QueryLogWriter {
 
-    private static final Logger log = LoggerFactory.getLogger(QueryLogWriter.class);
     private static final int MAX_BATCH_SIZE = 500;
 
     private final QueryLogRepository queryLogRepository;
@@ -28,7 +24,7 @@ public class QueryLogWriter {
     private final int retentionDays;
     private final AtomicLong dropped = new AtomicLong();
 
-    public QueryLogWriter(QueryLogRepository queryLogRepository, SinkholeProperties properties) {
+    QueryLogWriter(QueryLogRepository queryLogRepository, SinkholeProperties properties) {
         this.queryLogRepository = queryLogRepository;
         this.buffer = new ArrayBlockingQueue<>(properties.queryLog().bufferCapacity());
         this.retentionDays = properties.queryLog().retentionDays();
@@ -41,7 +37,7 @@ public class QueryLogWriter {
     }
 
     @Scheduled(fixedDelayString = "${sinkhole.query-log.flush-interval-ms:2000}")
-    public void flush() {
+    void flush() {
         List<QueryLog> batch = new ArrayList<>(MAX_BATCH_SIZE);
         while (buffer.drainTo(batch, MAX_BATCH_SIZE) > 0) {
             try {
@@ -61,7 +57,7 @@ public class QueryLogWriter {
     }
 
     @Scheduled(cron = "${sinkhole.query-log.cleanup-cron:0 0 4 * * *}")
-    public void purgeOldEntries() {
+    void purgeOldEntries() {
         if (retentionDays <= 0) {
             return;
         }
@@ -71,7 +67,7 @@ public class QueryLogWriter {
     }
 
     @PreDestroy
-    public void shutdown() {
+    void shutdown() {
         flush();
     }
 }

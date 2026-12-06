@@ -1,23 +1,21 @@
 package com.android.dnssinkhole.rules;
 
-import com.android.dnssinkhole.blocklist.BlocklistService;
-import com.android.dnssinkhole.model.DomainRule;
-import com.android.dnssinkhole.repository.DomainRuleRepository;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class DomainRuleServiceTest {
@@ -26,56 +24,58 @@ class DomainRuleServiceTest {
     private DomainRuleRepository domainRuleRepository;
 
     @Mock
-    private BlocklistService blocklistService;
+    private ApplicationEventPublisher events;
 
     @InjectMocks
     private DomainRuleService domainRuleService;
 
     @Test
-    void upsertNormalizesDomainAndUpdatesCache() {
+    void blockDomainNormalizesDomainAndPublishesEvent() {
         when(domainRuleRepository.findByDomain("ads.example.com")).thenReturn(Optional.empty());
         when(domainRuleRepository.save(any(DomainRule.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        DomainRule saved = domainRuleService.upsert("  Ads.Example.COM. ", DomainRule.RuleType.BLOCK);
+        DomainRule saved = domainRuleService.blockDomain("  Ads.Example.COM. ");
 
         assertEquals("ads.example.com", saved.getDomain());
-        assertEquals(DomainRule.RuleType.BLOCK, saved.getType());
-        verify(blocklistService).applyRule(saved);
+        assertEquals(RuleType.BLOCK, saved.getType());
+        verify(events).publishEvent(new DomainRuleSavedEvent("ads.example.com", RuleType.BLOCK));
     }
 
     @Test
-    void upsertChangesTypeOfExistingRule() {
-        DomainRule existing = new DomainRule("ads.example.com", DomainRule.RuleType.BLOCK);
+    void allowDomainChangesTypeOfExistingRule() {
+        DomainRule existing = new DomainRule("ads.example.com", RuleType.BLOCK);
         when(domainRuleRepository.findByDomain("ads.example.com")).thenReturn(Optional.of(existing));
         when(domainRuleRepository.save(existing)).thenReturn(existing);
 
-        DomainRule saved = domainRuleService.upsert("ads.example.com", DomainRule.RuleType.ALLOW);
+        DomainRule saved = domainRuleService.allowDomain("ads.example.com");
 
         assertSame(existing, saved);
-        assertEquals(DomainRule.RuleType.ALLOW, saved.getType());
+        assertEquals(RuleType.ALLOW, saved.getType());
+        verify(events).publishEvent(new DomainRuleSavedEvent("ads.example.com", RuleType.ALLOW));
     }
 
     @Test
-    void upsertRejectsInvalidDomain() {
-        assertThrows(InvalidDomainException.class,
-                () -> domainRuleService.upsert("not a domain", DomainRule.RuleType.BLOCK));
+    void blockDomainRejectsInvalidDomain() {
+        assertThrows(InvalidDomainException.class, () -> domainRuleService.blockDomain("not a domain"));
         verify(domainRuleRepository, never()).save(any());
+        verifyNoInteractions(events);
     }
 
     @Test
     void deleteRemovesRuleFromCache() {
-        DomainRule rule = new DomainRule("ads.example.com", DomainRule.RuleType.BLOCK);
+        DomainRule rule = new DomainRule("ads.example.com", RuleType.BLOCK);
         when(domainRuleRepository.findById(1L)).thenReturn(Optional.of(rule));
 
         domainRuleService.delete(1L);
 
         verify(domainRuleRepository).delete(rule);
-        verify(blocklistService).removeRule("ads.example.com");
+        verify(events).publishEvent(new DomainRuleDeletedEvent("ads.example.com"));
     }
 
     @Test
     void deleteUnknownIdThrowsNotFound() {
         when(domainRuleRepository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(RuleNotFoundException.class, () -> domainRuleService.delete(99L));
+        verifyNoInteractions(events);
     }
 }

@@ -1,8 +1,13 @@
 package com.android.dnssinkhole.rules;
 
-public class InvalidDomainException extends RuntimeException {
+import java.io.Serial;
 
-    public InvalidDomainException(String domain) {
+class InvalidDomainException extends RuntimeException {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    InvalidDomainException(String domain) {
         super("Not a valid domain name: " + domain);
     }
 }

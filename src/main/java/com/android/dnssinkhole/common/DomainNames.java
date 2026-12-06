@@ -1,4 +1,4 @@
-package com.android.dnssinkhole.blocklist;
+package com.android.dnssinkhole.common;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -8,8 +8,7 @@ public final class DomainNames {
     private static final Pattern VALID_DOMAIN = Pattern.compile(
             "^(?=.{1,253}$)[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?(?:\\.[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?)*$");
 
-    private DomainNames() {
-    }
+    private DomainNames() {}
 
     public static String normalize(String domain) {
         String normalized = domain.trim().toLowerCase(Locale.ROOT);

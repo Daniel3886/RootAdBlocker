@@ -4,11 +4,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
-
-import java.time.Duration;
 
 @Validated
 @ConfigurationProperties(prefix = "sinkhole")
@@ -21,11 +20,10 @@ public record SinkholeProperties(
         @DefaultValue @Valid Blocklist blocklist,
         @DefaultValue @Valid QueryLogSettings queryLog) {
 
-    public record Blocklist(@DefaultValue("blocklist") @NotBlank String dir) {
-    }
+    public record Blocklist(
+            @DefaultValue("blocklist") @NotBlank String dir) {}
 
     public record QueryLogSettings(
             @DefaultValue("7") @Min(0) int retentionDays,
-            @DefaultValue("10000") @Min(1) int bufferCapacity) {
-    }
+            @DefaultValue("10000") @Min(1) int bufferCapacity) {}
 }
