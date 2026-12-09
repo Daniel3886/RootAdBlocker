@@ -41,7 +41,7 @@ jobs:
       full: ${{ steps.gate.outputs.full }}
     steps:
       - id: gate
-        uses: Daniel3886/pr-reviewer/gate@main
+        uses: Daniel3886/pr-reviewer/gate@ff2c1c90137e517e739b2d1efcf2a457943fb8f9  # v1.3.0
 
   # Runs the PR's tests and linters. This executes PR code, so this job gets
   # no secrets and a read-only token.
@@ -54,7 +54,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: Daniel3886/pr-reviewer/checks@main
+      - uses: Daniel3886/pr-reviewer/checks@ff2c1c90137e517e739b2d1efcf2a457943fb8f9  # v1.3.0
         with:
           pr_number: ${{ needs.gate.outputs.pr_number }}
 
@@ -77,7 +77,7 @@ jobs:
       resolve_threads: ${{ steps.review.outputs.resolve_threads }}
     steps:
       - id: review
-        uses: Daniel3886/pr-reviewer@main
+        uses: Daniel3886/pr-reviewer@ff2c1c90137e517e739b2d1efcf2a457943fb8f9  # v1.3.0
         with:
           pr_number: ${{ needs.gate.outputs.pr_number }}
           model: ${{ needs.gate.outputs.model }}
@@ -102,7 +102,7 @@ jobs:
       resolve_threads: ${{ steps.chat.outputs.resolve_threads }}
     steps:
       - id: chat
-        uses: Daniel3886/pr-reviewer@main
+        uses: Daniel3886/pr-reviewer@ff2c1c90137e517e739b2d1efcf2a457943fb8f9  # v1.3.0
         with:
           action: ${{ needs.gate.outputs.action }}
           pr_number: ${{ needs.gate.outputs.pr_number }}
@@ -126,7 +126,7 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - uses: Daniel3886/pr-reviewer@main
+      - uses: Daniel3886/pr-reviewer@ff2c1c90137e517e739b2d1efcf2a457943fb8f9  # v1.3.0
         with:
           action: ${{ needs.gate.outputs.action == 'resolve' && 'resolve' || 'resolve-threads' }}
           pr_number: ${{ needs.gate.outputs.pr_number }}
@@ -149,7 +149,7 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - uses: Daniel3886/pr-reviewer@main
+      - uses: Daniel3886/pr-reviewer@ff2c1c90137e517e739b2d1efcf2a457943fb8f9  # v1.3.0
         with:
           action: fix
           pr_number: ${{ needs.gate.outputs.pr_number }}
