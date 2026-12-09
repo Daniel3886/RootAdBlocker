@@ -1,5 +1,6 @@
 package com.android.dnssinkhole.rules;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,6 +33,7 @@ class DomainRule {
     private RuleType type;
 
     @Version
+    @JsonIgnore
     private Long version;
 
     DomainRule(String domain, RuleType type) {

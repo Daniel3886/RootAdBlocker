@@ -53,7 +53,8 @@ class RuleControllerTest {
                         {"domain": "Ads.Example.com"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.domain").value("ads.example.com"))
-                .andExpect(jsonPath("$.type").value("BLOCK"));
+                .andExpect(jsonPath("$.type").value("BLOCK"))
+                .andExpect(jsonPath("$.version").doesNotExist());
     }
 
     @Test
