@@ -120,15 +120,18 @@ class BlocklistServiceTest {
     }
 
     @Test
-    void lateEventFromAnOlderChangeDoesNotOverwriteNewerRule() {
+    void eachEventAppliesTheRuleAsCommittedWhenTheListenerRuns() {
         initWithRules(Map.of());
-        // Request A blocked the domain, then request B allowed it. Both committed, but A's
-        // listener runs last. The database holds B's ALLOW.
-        when(domainRuleService.currentType("google.com")).thenReturn(Optional.of(RuleType.ALLOW));
+        // Request A blocked the domain, then request B allowed it. Whichever listener runs, it
+        // reads the row as it is at that moment, so the cache ends on B's ALLOW.
+        when(domainRuleService.currentType("google.com"))
+                .thenReturn(Optional.of(RuleType.BLOCK))
+                .thenReturn(Optional.of(RuleType.ALLOW));
 
-        blocklistService.onRuleSaved(new DomainRuleSavedEvent("google.com")); // B
-        blocklistService.onRuleSaved(new DomainRuleSavedEvent("google.com")); // A, late
+        blocklistService.onRuleSaved(new DomainRuleSavedEvent("google.com"));
+        assertTrue(blocklistService.isBlocked("google.com"));
 
+        blocklistService.onRuleSaved(new DomainRuleSavedEvent("google.com"));
         assertFalse(blocklistService.isBlocked("google.com"));
     }
 
