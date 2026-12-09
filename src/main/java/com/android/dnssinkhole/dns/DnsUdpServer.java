@@ -1,22 +1,10 @@
 package com.android.dnssinkhole.dns;
 
 import com.android.dnssinkhole.blocklist.BlocklistService;
-import com.android.dnssinkhole.blocklist.DomainNames;
+import com.android.dnssinkhole.common.DomainNames;
 import com.android.dnssinkhole.config.SinkholeProperties;
-import com.android.dnssinkhole.querylog.QueryLogWriter;
+import com.android.dnssinkhole.query.QueryLogWriter;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Component;
-import org.xbill.DNS.Flags;
-import org.xbill.DNS.Message;
-import org.xbill.DNS.OPTRecord;
-import org.xbill.DNS.Rcode;
-import org.xbill.DNS.Record;
-import org.xbill.DNS.Section;
-
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -27,11 +15,21 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
+import org.xbill.DNS.Flags;
+import org.xbill.DNS.Message;
+import org.xbill.DNS.OPTRecord;
+import org.xbill.DNS.Rcode;
+import org.xbill.DNS.Record;
+import org.xbill.DNS.Section;
 
+@Slf4j
 @Component
-public class DnsUdpServer implements ApplicationRunner {
+class DnsUdpServer implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(DnsUdpServer.class);
     private static final int MAX_PACKET_SIZE = 4096;
     private static final int MIN_UDP_PAYLOAD = 512;
 
@@ -44,10 +42,11 @@ public class DnsUdpServer implements ApplicationRunner {
     private volatile boolean running = true;
     private DatagramSocket socket;
 
-    public DnsUdpServer(BlocklistService blocklistService,
-                        DnsForwarder dnsForwarder,
-                        QueryLogWriter queryLogWriter,
-                        SinkholeProperties properties) {
+    DnsUdpServer(
+            BlocklistService blocklistService,
+            DnsForwarder dnsForwarder,
+            QueryLogWriter queryLogWriter,
+            SinkholeProperties properties) {
         this.blocklistService = blocklistService;
         this.dnsForwarder = dnsForwarder;
         this.queryLogWriter = queryLogWriter;
@@ -55,7 +54,8 @@ public class DnsUdpServer implements ApplicationRunner {
         this.workerPool = new ThreadPoolExecutor(
                 properties.workerThreads(),
                 properties.workerThreads(),
-                0L, TimeUnit.MILLISECONDS,
+                0L,
+                TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(properties.queueCapacity()),
                 workerThreadFactory(),
                 new ThreadPoolExecutor.DiscardPolicy());
@@ -159,8 +159,8 @@ public class DnsUdpServer implements ApplicationRunner {
     }
 
     private static DatagramPacket copyPacket(DatagramPacket original) {
-        byte[] data = Arrays.copyOfRange(original.getData(), original.getOffset(),
-                original.getOffset() + original.getLength());
+        byte[] data = Arrays.copyOfRange(
+                original.getData(), original.getOffset(), original.getOffset() + original.getLength());
         return new DatagramPacket(data, data.length, original.getAddress(), original.getPort());
     }
 
@@ -174,7 +174,7 @@ public class DnsUdpServer implements ApplicationRunner {
     }
 
     @PreDestroy
-    public void shutdown() throws InterruptedException {
+    void shutdown() throws InterruptedException {
         running = false;
         if (socket != null) {
             socket.close();

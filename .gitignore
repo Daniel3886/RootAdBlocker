@@ -1,3 +1,9 @@
 target/
 .idea/
 data/
+
+# Device-local overrides, loaded automatically from ./config/
+config/
+
+# Local secrets and settings; .env.example is the committed template
+.env

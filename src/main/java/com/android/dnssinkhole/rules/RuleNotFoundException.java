@@ -1,8 +1,13 @@
 package com.android.dnssinkhole.rules;
 
-public class RuleNotFoundException extends RuntimeException {
+import java.io.Serial;
 
-    public RuleNotFoundException(Long id) {
+class RuleNotFoundException extends RuntimeException {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    RuleNotFoundException(Long id) {
         super("No rule with id " + id);
     }
 }
