@@ -15,12 +15,6 @@ updates:
         update-types:
           - minor
           - patch
-    ignore:
-      # The Spring Boot 4 migration is done in PR #2 (refactor/package-by-feature).
-      # Drop this rule once that PR is merged.
-      - dependency-name: "org.springframework.boot:*"
-        update-types:
-          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /

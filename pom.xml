@@ -13,7 +13,7 @@
 
     <groupId>com.android</groupId>
     <artifactId>dns-sinkhole</artifactId>
-    <version>0.2.0</version>
+    <version>0.2.1</version>
     <name>dns-sinkhole</name>
     <description>DNS sinkhole / ad-blocker running on old Android hardware via Termux</description>
 
