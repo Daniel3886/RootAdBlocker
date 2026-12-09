@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -109,11 +110,36 @@ class BlocklistServiceTest {
     void appliesAndRemovesRulesWithoutReload() {
         initWithRules(Map.of());
 
-        blocklistService.onRuleSaved(new DomainRuleSavedEvent("doubleclick.net", RuleType.ALLOW));
+        when(domainRuleService.currentType("doubleclick.net")).thenReturn(Optional.of(RuleType.ALLOW));
+        blocklistService.onRuleSaved(new DomainRuleSavedEvent("doubleclick.net"));
         assertFalse(blocklistService.isBlocked("doubleclick.net"));
 
+        when(domainRuleService.currentType("doubleclick.net")).thenReturn(Optional.empty());
         blocklistService.onRuleDeleted(new DomainRuleDeletedEvent("doubleclick.net"));
         assertTrue(blocklistService.isBlocked("doubleclick.net"));
+    }
+
+    @Test
+    void lateEventFromAnOlderChangeDoesNotOverwriteNewerRule() {
+        initWithRules(Map.of());
+        // Request A blocked the domain, then request B allowed it. Both committed, but A's
+        // listener runs last. The database holds B's ALLOW.
+        when(domainRuleService.currentType("google.com")).thenReturn(Optional.of(RuleType.ALLOW));
+
+        blocklistService.onRuleSaved(new DomainRuleSavedEvent("google.com")); // B
+        blocklistService.onRuleSaved(new DomainRuleSavedEvent("google.com")); // A, late
+
+        assertFalse(blocklistService.isBlocked("google.com"));
+    }
+
+    @Test
+    void lateSaveEventAfterDeleteDoesNotResurrectRule() {
+        initWithRules(Map.of());
+        when(domainRuleService.currentType("doubleclick.net")).thenReturn(Optional.empty());
+
+        blocklistService.onRuleSaved(new DomainRuleSavedEvent("doubleclick.net"));
+
+        assertTrue(blocklistService.isBlocked("doubleclick.net"), "falls back to the static list");
     }
 
     @Test

@@ -3,9 +3,11 @@ package com.android.dnssinkhole.rules;
 import com.android.dnssinkhole.common.DomainNames;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -23,6 +25,13 @@ public class DomainRuleService {
     public Map<String, RuleType> currentRules() {
         return domainRuleRepository.findAll().stream()
                 .collect(Collectors.toMap(DomainRule::getDomain, DomainRule::getType));
+    }
+
+    // Called from after-commit listeners. REQUIRES_NEW gives the read its own transaction instead of
+    // joining the one that has just committed.
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public Optional<RuleType> currentType(String domain) {
+        return domainRuleRepository.findTypeByDomain(domain);
     }
 
     @Transactional(readOnly = true)
@@ -59,7 +68,7 @@ public class DomainRuleService {
                 .orElseGet(() -> new DomainRule(domain, type));
 
         DomainRule saved = domainRuleRepository.save(rule);
-        events.publishEvent(new DomainRuleSavedEvent(saved.getDomain(), saved.getType()));
+        events.publishEvent(new DomainRuleSavedEvent(saved.getDomain()));
         return saved;
     }
 

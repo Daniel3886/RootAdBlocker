@@ -70,7 +70,7 @@ public class BlocklistService {
         return domains.size();
     }
 
-    void reloadOverrides() {
+    synchronized void reloadOverrides() {
         Map<String, RuleType> fresh = domainRuleService.currentRules();
         overrides.keySet().retainAll(fresh.keySet());
         overrides.putAll(fresh);
@@ -79,12 +79,21 @@ public class BlocklistService {
 
     @TransactionalEventListener
     void onRuleSaved(DomainRuleSavedEvent event) {
-        overrides.put(event.domain(), event.type());
+        refreshOverride(event.domain());
     }
 
     @TransactionalEventListener
     void onRuleDeleted(DomainRuleDeletedEvent event) {
-        overrides.remove(event.domain());
+        refreshOverride(event.domain());
+    }
+
+    // Each listener runs after its own commit, but two of them can run in either order. Copying
+    // the event would let an older change land last. Re-reading the row under the lock means the
+    // last listener to run always writes the newest committed state.
+    private synchronized void refreshOverride(String domain) {
+        domainRuleService
+                .currentType(domain)
+                .ifPresentOrElse(type -> overrides.put(domain, type), () -> overrides.remove(domain));
     }
 
     public boolean isBlocked(String domain) {

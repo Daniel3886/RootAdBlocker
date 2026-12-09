@@ -38,7 +38,7 @@ class DomainRuleServiceTest {
 
         assertEquals("ads.example.com", saved.getDomain());
         assertEquals(RuleType.BLOCK, saved.getType());
-        verify(events).publishEvent(new DomainRuleSavedEvent("ads.example.com", RuleType.BLOCK));
+        verify(events).publishEvent(new DomainRuleSavedEvent("ads.example.com"));
     }
 
     @Test
@@ -51,7 +51,7 @@ class DomainRuleServiceTest {
 
         assertSame(existing, saved);
         assertEquals(RuleType.ALLOW, saved.getType());
-        verify(events).publishEvent(new DomainRuleSavedEvent("ads.example.com", RuleType.ALLOW));
+        verify(events).publishEvent(new DomainRuleSavedEvent("ads.example.com"));
     }
 
     @Test
