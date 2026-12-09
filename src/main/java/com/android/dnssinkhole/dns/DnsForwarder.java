@@ -13,6 +13,7 @@ class DnsForwarder {
 
     DnsForwarder(SinkholeProperties properties) throws IOException {
         this.resolver = new SimpleResolver(properties.upstreamDns());
+        this.resolver.setPort(properties.upstreamPort());
         this.resolver.setTimeout(properties.upstreamTimeout());
     }
 

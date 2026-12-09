@@ -10,6 +10,7 @@ public final class TestProperties {
         return new SinkholeProperties(
                 5300,
                 "127.0.0.1",
+                53,
                 Duration.ofSeconds(1),
                 1,
                 10,
@@ -19,5 +20,29 @@ public final class TestProperties {
 
     public static SinkholeProperties defaults() {
         return withBlocklistDir("blocklist");
+    }
+
+    public static SinkholeProperties withBufferCapacity(int bufferCapacity) {
+        return new SinkholeProperties(
+                5300,
+                "127.0.0.1",
+                53,
+                Duration.ofSeconds(1),
+                1,
+                10,
+                new SinkholeProperties.Blocklist("blocklist"),
+                new SinkholeProperties.QueryLogSettings(7, bufferCapacity));
+    }
+
+    public static SinkholeProperties withRetentionDays(int retentionDays) {
+        return new SinkholeProperties(
+                5300,
+                "127.0.0.1",
+                53,
+                Duration.ofSeconds(1),
+                1,
+                10,
+                new SinkholeProperties.Blocklist("blocklist"),
+                new SinkholeProperties.QueryLogSettings(retentionDays, 100));
     }
 }

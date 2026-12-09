@@ -71,6 +71,7 @@ e.g. `java -jar target/dns-sinkhole.jar --sinkhole.listen-port=53`.
 |--------------------------------------|--------------------------------------|-------------|-----------------------------------------------------|
 | `SINKHOLE_LISTEN_PORT`               | `sinkhole.listen-port`               | `5300`      | UDP port for DNS. Use `53` on a rooted device       |
 | `SINKHOLE_UPSTREAM_DNS`              | `sinkhole.upstream-dns`              | `1.1.1.1`   | Upstream resolver for allowed domains               |
+| `SINKHOLE_UPSTREAM_PORT`             | `sinkhole.upstream-port`             | `53`        | Port of the upstream resolver                       |
 | `SINKHOLE_UPSTREAM_TIMEOUT`          | `sinkhole.upstream-timeout`          | `3s`        | Upstream lookup timeout                             |
 | `SINKHOLE_WORKER_THREADS`            | `sinkhole.worker-threads`            | `4`         | Threads handling DNS queries                        |
 | `SINKHOLE_QUEUE_CAPACITY`            | `sinkhole.queue-capacity`            | `1000`      | Pending queries before new ones are dropped         |

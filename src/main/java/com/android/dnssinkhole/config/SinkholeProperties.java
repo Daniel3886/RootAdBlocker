@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 public record SinkholeProperties(
         @DefaultValue("5300") @Min(0) @Max(65535) int listenPort,
         @DefaultValue("1.1.1.1") @NotBlank String upstreamDns,
+        @DefaultValue("53") @Min(1) @Max(65535) int upstreamPort,
         @DefaultValue("3s") Duration upstreamTimeout,
         @DefaultValue("4") @Min(1) int workerThreads,
         @DefaultValue("1000") @Min(1) int queueCapacity,
