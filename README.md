@@ -206,6 +206,19 @@ mvn clean package -DskipTests
 scp -P 8022 target/dns-sinkhole.jar <username>@<device-ip>:~/RootDNS/target/
 ```
 
+Or skip building and download a signed release jar (see
+[Releases](#releases) for what the checks prove):
+
+```bash
+cd ~/RootDNS && mkdir -p target && cd target
+base=https://github.com/Daniel3886/RootAdBlocker/releases/latest/download
+wget -O dns-sinkhole.jar "$base/dns-sinkhole.jar"
+wget -O dns-sinkhole.jar.sha256 "$base/dns-sinkhole.jar.sha256"
+sha256sum -c dns-sinkhole.jar.sha256      # must print "dns-sinkhole.jar: OK"
+```
+
+Run the same commands again to update, then restart the app.
+
 ### 7. Run
 
 ```bash
@@ -236,3 +249,51 @@ Check it's working from your PC:
 ```bash
 http://<phone-ip>:8080/api/stats
 ```
+
+## Releases
+
+Pushing a tag such as `v0.3.0` runs `.github/workflows/release.yml`, which:
+
+1. Fails unless the tag matches `<version>` in `pom.xml`.
+2. Runs `mvn -B verify` (tests and Spotless, same as CI) and builds the jar.
+3. Writes `dns-sinkhole.jar.sha256`.
+4. Signs the jar with a [GitHub artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds).
+   The signature is made with a short-lived Sigstore certificate tied to this
+   repository and workflow, so there is no signing key to store or leak.
+5. Publishes both files to GitHub Releases. The file names are the same in
+   every release, so `releases/latest/download/dns-sinkhole.jar` always serves
+   the newest jar.
+
+### Cutting a release
+
+```bash
+# bump <version> in pom.xml to 0.3.0, merge that to main, then:
+git checkout main && git pull
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+### Verifying a jar
+
+The checksum catches a corrupted or swapped download, but only if the
+`.sha256` file itself is trustworthy, since both come from the same release:
+
+```bash
+sha256sum -c dns-sinkhole.jar.sha256
+```
+
+The attestation proves the jar was built by this repository's release
+workflow from a tagged commit, and not uploaded by hand. Check it with the
+GitHub CLI (`pkg install gh` in Termux, then `gh auth login` once):
+
+```bash
+gh attestation verify dns-sinkhole.jar \
+  --repo Daniel3886/RootAdBlocker \
+  --signer-workflow Daniel3886/RootAdBlocker/.github/workflows/release.yml
+```
+
+It prints `Verification succeeded!` for a genuine release jar. Anything else
+means the jar did not come from this workflow: don't run it.
+
+Jars attached to releases before this workflow existed (`v0.1.0`) have no
+checksum or attestation.
