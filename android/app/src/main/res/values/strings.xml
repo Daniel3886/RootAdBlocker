@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RootAdBlocker</string>
+    <string name="tab_control">Control</string>
+    <string name="tab_queries">Queries</string>
+    <string name="tab_rules">Rules</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="checking_root">Checking root access…</string>
+
+    <!-- Control -->
+    <string name="status_running">Running</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_no_root">No root access</string>
+    <string name="detail_running">Blocking ads for devices that use this phone as DNS.</string>
+    <string name="detail_starting">Waiting for the blocker to answer.</string>
+    <string name="detail_stopped">Ads are not being blocked.</string>
+    <string name="detail_no_root">Grant root to this app in Magisk, then pull to refresh.</string>
+    <string name="start_failed">Couldn\'t start blocking</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="restart">Restart</string>
+    <string name="stat_total">Queries logged</string>
+    <string name="stat_blocked">Blocked</string>
+    <string name="stat_blocked_share">%1$s of queries</string>
+    <string name="stat_blocklist">Domains on blocklist</string>
+    <string name="reload_list">Reload list</string>
+    <string name="reloaded">%1$s domains on the blocklist</string>
+    <string name="activity_log">Activity log</string>
+    <string name="live">Live</string>
+    <string name="no_activity">Nothing yet. Start blocking to see activity here.</string>
+    <string name="install_folder">Install folder</string>
+    <string name="change_in_settings">Change in Settings</string>
+    <string name="no_value">–</string>
+
+    <!-- Queries -->
+    <string name="filter_all">All</string>
+    <string name="filter_blocked">Blocked</string>
+    <string name="filter_allowed">Allowed</string>
+    <string name="add">Add</string>
+    <string name="blocked">Blocked</string>
+    <string name="allowed">Allowed</string>
+    <string name="queries_empty">No queries yet. Point a device\'s DNS at this phone, then pull to refresh.</string>
+    <string name="unreachable">Can\'t reach the blocker. Start it on the Control tab.</string>
+    <string name="query_detail">%1$s · asked by %2$s at %3$s</string>
+    <string name="allow">Allow</string>
+    <string name="block">Block</string>
+    <string name="copy_domain">Copy domain</string>
+    <string name="copied">Copied %1$s</string>
+    <string name="cancel">Cancel</string>
+    <string name="rule_added">%1$s: %2$s</string>
+
+    <!-- Rules -->
+    <string name="add_rule">Add a rule</string>
+    <string name="domain_hint">ads.example.com</string>
+    <string name="domain_missing">Type a domain first</string>
+    <string name="rules_help">Your rules win over the blocklist. Allow a domain the blocklist breaks; block one it misses.</string>
+    <string name="rules_empty">No rules here yet. Add a domain above to block or allow it.</string>
+    <plurals name="rule_count">
+        <item quantity="one">%d rule</item>
+        <item quantity="other">%d rules</item>
+    </plurals>
+    <string name="rule_count_blocked">%1$s · blocked</string>
+    <string name="rule_count_allowed">%1$s · allowed</string>
+    <string name="delete_rule">Delete rule for %1$s</string>
+    <string name="delete_rule_title">Delete rule?</string>
+    <string name="delete_rule_message">%1$s goes back to following the blocklist.</string>
+    <string name="delete">Delete</string>
+
+    <!-- Settings -->
+    <string name="updates">Updates</string>
+    <string name="installed">Installed</string>
+    <string name="latest_release">Latest release</string>
+    <string name="unknown_version">Unknown</string>
+    <string name="update_to_latest">Update to latest release</string>
+    <string name="update_note">Pauses blocking, installs the release, then starts again. Your settings, rules and query history stay.</string>
+    <string name="up_to_date">You have the latest release</string>
+    <string name="up_to_date_detail">Installed %1$s · checked %2$s</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="checking">Checking…</string>
+    <string name="updating">Installing %1$s…</string>
+    <string name="update_failed">Couldn\'t update: %1$s</string>
+    <string name="check_failed">Couldn\'t check for updates: %1$s</string>
+    <string name="install">Install</string>
+    <string name="api_port">API port</string>
+    <string name="invalid_port">Use a port from 1 to 65535</string>
+    <string name="start_on_boot">Start on boot</string>
+    <string name="start_on_boot_detail">Start blocking when the phone turns on</string>
+</resources>
