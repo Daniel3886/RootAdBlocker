@@ -268,3 +268,32 @@ Check it's working from your PC:
 ```bash
 http://<phone-ip>:8080/api/stats
 ```
+
+## Android app
+
+`android/` holds a small Kotlin app (Android 7.1 and newer) that runs on the same
+rooted phone and replaces the Termux commands above with buttons:
+
+- **Control:** start, stop and restart the blocker through a root shell (it runs
+  `run-android.sh` for you), with query counters and a plain-language activity log.
+- **Queries:** the last 100 lookups, filterable by blocked or allowed. Tap one to
+  allow, block or copy its domain.
+- **Rules:** add, filter and delete your own block and allow rules.
+- **Settings:** install the latest GitHub release (checked against GitHub's SHA-256
+  digest, previous jar kept as `target/dns-sinkhole.jar.bak`), the install folder,
+  the API port, and start on boot.
+
+The app talks to the REST API on `127.0.0.1:8080` and needs root from Magisk. It
+still expects the project to be cloned in Termux (step 5), because it starts the
+blocker with `run-android.sh`.
+
+Build it with:
+
+```bash
+cd android
+./gradlew assembleRelease
+```
+
+or download the `rootadblocker-app` artifact from the **Android** workflow run on
+GitHub Actions. Either APK is signed with a debug key, so install it with
+`adb install` or by opening the file on the phone.
