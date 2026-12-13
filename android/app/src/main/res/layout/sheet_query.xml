@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingBottom="24dp">
+
+    <TextView
+        android:id="@+id/domain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="10dp"
+        android:textColor="@color/text_muted"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/allowAction"
+        style="@style/SheetAction"
+        android:text="@string/allow" />
+
+    <Button
+        android:id="@+id/blockAction"
+        style="@style/SheetAction"
+        android:text="@string/block" />
+
+    <Button
+        android:id="@+id/copyAction"
+        style="@style/SheetAction"
+        android:text="@string/copy_domain" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/cancelAction"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="4dp"
+        android:text="@string/cancel" />
+</LinearLayout>
