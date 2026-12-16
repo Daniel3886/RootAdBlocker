@@ -1,4 +1,4 @@
-# Built-in sample list, used only when the blocklist folder doesn't exist.
+# Built-in sample list, used when the blocklist folder is missing or has no domains.
 # For real blocking, download a full list into that folder, e.g.:
 # wget -O blocklist/hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
 0.0.0.0 doubleclick.net
