@@ -9,6 +9,8 @@ import com.android.dnssinkhole.rules.RuleType;
 import jakarta.annotation.PostConstruct;
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +28,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Slf4j
 @Service
 public class BlocklistService {
+
+    private static final String BUILT_IN_LIST = "/blocklist/default-hosts.txt";
 
     private final DomainRuleService domainRuleService;
     private final Path blocklistPath;
@@ -45,28 +49,29 @@ public class BlocklistService {
 
     synchronized int reloadStaticList() {
         Path path = blocklistPath.toAbsolutePath();
-        if (!Files.exists(path)) {
-            log.warn("Blocklist path not found at {}. Sinkhole will only use DB rules until you add one.", path);
-            staticBlockedDomains = Set.of();
-            return 0;
-        }
-
         Set<String> domains = new HashSet<>();
+        String source = path.toString();
         try {
             if (Files.isDirectory(path)) {
                 loadDirectory(path, domains);
             } else if (Files.isRegularFile(path)) {
                 loadFile(path, domains);
-            } else {
-                log.warn("Blocklist path at {} is not a regular file or directory.", path);
+            }
+            if (domains.isEmpty()) {
+                log.warn(
+                        "No domains found at {}. Using the built-in sample list, which blocks only a few"
+                                + " domains. Download a full list there for real blocking.",
+                        path);
+                source = "the built-in sample list";
+                loadBuiltInList(domains);
             }
         } catch (IOException e) {
-            log.error("Failed to read blocklist at {}. Keeping the previous list.", path, e);
+            log.error("Failed to read blocklist from {}. Keeping the previous list.", source, e);
             return staticBlockedDomains.size();
         }
 
         staticBlockedDomains = Collections.unmodifiableSet(domains);
-        log.info("Loaded {} domains into the static blocklist from {}", domains.size(), path);
+        log.info("Loaded {} domains into the static blocklist from {}", domains.size(), source);
         return domains.size();
     }
 
@@ -120,10 +125,24 @@ public class BlocklistService {
 
     private void loadFile(Path file, Set<String> domains) throws IOException {
         try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                parseHostsLine(line, domains);
-            }
+            loadLines(reader, domains);
+        }
+    }
+
+    private void loadBuiltInList(Set<String> domains) throws IOException {
+        InputStream in = BlocklistService.class.getResourceAsStream(BUILT_IN_LIST);
+        if (in == null) {
+            throw new IOException(BUILT_IN_LIST + " is missing from the jar");
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            loadLines(reader, domains);
+        }
+    }
+
+    private void loadLines(BufferedReader reader, Set<String> domains) throws IOException {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            parseHostsLine(line, domains);
         }
     }
 

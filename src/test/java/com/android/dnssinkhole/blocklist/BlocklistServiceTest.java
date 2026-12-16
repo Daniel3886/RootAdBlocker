@@ -153,4 +153,32 @@ class BlocklistServiceTest {
         assertEquals(5, blocklistService.reloadStaticList());
         assertTrue(blocklistService.isBlocked("tracker.example.org"));
     }
+
+    @Test
+    void usesTheBuiltInListWhenTheFolderIsMissing() {
+        blocklistService = new BlocklistService(
+                domainRuleService,
+                TestProperties.withBlocklistDir(blocklistDir.resolve("missing").toString()));
+        initWithRules(Map.of());
+
+        assertTrue(blocklistService.isBlocked("googleadservices.com"));
+        assertEquals(4, blocklistService.staticListSize());
+    }
+
+    @Test
+    void usesTheBuiltInListWhenTheFolderHasNoDomains() throws IOException {
+        Path emptyDir = Files.createDirectory(blocklistDir.resolve("empty"));
+        Files.writeString(emptyDir.resolve("failed-download.txt"), "");
+        blocklistService =
+                new BlocklistService(domainRuleService, TestProperties.withBlocklistDir(emptyDir.toString()));
+        initWithRules(Map.of());
+
+        assertEquals(4, blocklistService.staticListSize());
+    }
+
+    @Test
+    void aFolderWithDomainsReplacesTheBuiltInList() {
+        initWithRules(Map.of());
+        assertFalse(blocklistService.isBlocked("googleadservices.com"));
+    }
 }
