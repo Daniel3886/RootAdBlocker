@@ -65,7 +65,7 @@ cp .env.example .env
 
 `.env` is git-ignored, so `git pull` never touches it. Real environment
 variables override `.env`, and command-line arguments override everything,
-e.g. `java -jar target/dns-sinkhole.jar --sinkhole.listen-port=53`.
+e.g. `java -jar dns-sinkhole.jar --sinkhole.listen-port=53`.
 
 | Variable                             | Property                             | Default     | Meaning                                             |
 |--------------------------------------|--------------------------------------|-------------|-----------------------------------------------------|
@@ -75,7 +75,7 @@ e.g. `java -jar target/dns-sinkhole.jar --sinkhole.listen-port=53`.
 | `SINKHOLE_UPSTREAM_TIMEOUT`          | `sinkhole.upstream-timeout`          | `3s`        | Upstream lookup timeout                             |
 | `SINKHOLE_WORKER_THREADS`            | `sinkhole.worker-threads`            | `4`         | Threads handling DNS queries                        |
 | `SINKHOLE_QUEUE_CAPACITY`            | `sinkhole.queue-capacity`            | `1000`      | Pending queries before new ones are dropped         |
-| `SINKHOLE_BLOCKLIST_DIR`             | `sinkhole.blocklist.dir`             | `blocklist` | Directory (or single file) of hosts-style lists     |
+| `SINKHOLE_BLOCKLIST_DIR`             | `sinkhole.blocklist.dir`             | `blocklist` | Directory (or single file) of hosts-style lists. A built-in sample list is used if it's missing or empty |
 | `SINKHOLE_QUERY_LOG_RETENTION_DAYS`  | `sinkhole.query-log.retention-days`  | `7`         | Days of query history to keep. `0` keeps everything |
 | `SINKHOLE_QUERY_LOG_BUFFER_CAPACITY` | `sinkhole.query-log.buffer-capacity` | `10000`     | Log entries held in memory between writes           |
 | `SERVER_PORT`                        | `server.port`                        | `8080`      | HTTP port for the REST API                          |
@@ -136,8 +136,11 @@ https://f-droid.org/en/packages/com.termux/
 ```bash
 pkg update && pkg upgrade
 termux-setup-storage
-pkg install openssh openjdk-17 maven git wget
+pkg install openssh openjdk-17 wget
 ```
+
+Java is the only thing the blocker needs. There's no clone and no Maven build
+on the device.
 
 ### 3. Set up SSH so you can work from your PC instead of the device screen
 
@@ -173,57 +176,86 @@ So the IP you SSH/connect to never changes, set a **DHCP/static lease** on
 your router for the device's Wi-Fi MAC address (Settings → About device →
 Status → Wi-Fi MAC address).
 
-### 5. Get the project onto the device
+### 5. Make the install folder
 
-Clone it directly on the device (simplest — no manual file transfer needed):
+Run these in Termux, not as root, so the folder belongs to the Termux user
+and you can still edit `.env` later:
 
 ```bash
-git clone https://github.com/Daniel3886/RootDNS.git
-cd RootDNS
+mkdir -p ~/rootadblocker/blocklist ~/rootadblocker/data
+cd ~/rootadblocker
 ```
 
-Download one or more real blocklists into the `blocklist/` directory (the repo
-ships with a handful of sample domains only, not a full list). Every regular
-file in that directory is loaded at startup:
+The app finds everything relative to the folder it starts in, so the folder
+holds the whole install:
+
+```
+~/rootadblocker/
+  dns-sinkhole.jar   the app
+  .env               optional settings, see Configuration
+  blocklist/         hosts-style lists; every regular file is loaded
+  config/            optional application-*.yml overrides
+  data/              the H2 database (rules and query history)
+```
+
+Download one or more real blocklists into `blocklist/`:
 
 ```bash
 wget -O blocklist/hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
 ```
 
-### 6. Build
+If `blocklist/` is missing or holds no domains, for example after a failed
+download, the app logs a warning and loads a built-in sample list of a few
+domains instead. It still starts, but it only blocks properly with a full list.
 
-Directly on the device (slower, no transfer step):
+To change a setting, start from the template:
 
 ```bash
-mvn clean package -DskipTests
+wget -O .env https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/.env.example
 ```
 
-Or build on your PC (faster) and copy just the jar over instead:
+### 6. Get the jar
+
+Download it from the latest GitHub release:
+
+```bash
+wget -O dns-sinkhole.jar https://github.com/Daniel3886/RootAdBlocker/releases/latest/download/dns-sinkhole.jar
+```
+
+Or build it on your PC and copy it over:
 
 ```bash
 # on your PC, inside the project folder:
 mvn clean package -DskipTests
-scp -P 8022 target/dns-sinkhole.jar <username>@<device-ip>:~/RootDNS/target/
+scp -P 8022 target/dns-sinkhole.jar <username>@<device-ip>:~/rootadblocker/
 ```
 
 ### 7. Run
 
 ```bash
-./run-android.sh
+su -c "cd $HOME/rootadblocker && $PREFIX/bin/java -jar dns-sinkhole.jar --spring.profiles.active=prod"
 ```
 
-The script starts the jar as root with the `prod` profile, which is what
-lets it bind port 53. Extra arguments are passed through, e.g.
-`./run-android.sh --sinkhole.upstream-dns=9.9.9.9`.
+It runs as root with the `prod` profile, which is what lets it bind port 53.
+`$HOME` and `$PREFIX` are inside double quotes, so Termux's shell fills them in
+before `su` starts the root shell, which has a different home folder. Add
+settings at the end, e.g. `--sinkhole.upstream-dns=9.9.9.9`.
 
 Expected output:
 
-Loaded <N> domains into the static blocklist
+Loaded <N> domains into the static blocklist from /data/data/com.termux/files/home/rootadblocker/blocklist
 DNS sinkhole listening on UDP port 53
 
 Keep it alive in the background: run `termux-wake-lock` first, disable
 battery optimization for Termux in Android settings, and keep the phone
 plugged in.
+
+### Running from a clone (the old setup)
+
+If you cloned the project and built it on the device, that still works:
+`./run-android.sh` in the clone starts `target/dns-sinkhole.jar` the same way.
+Building and updating the clone also needs `pkg install git maven`.
+Don't run both at once, because only one can use port 53.
 
 ### 8. Point a device at it
 

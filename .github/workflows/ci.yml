@@ -16,3 +16,21 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn -B verify
+      - name: Start the jar alone in an empty folder
+        run: |
+          dir=$(mktemp -d)
+          cp target/dns-sinkhole.jar "$dir"
+          cd "$dir"
+          java -jar dns-sinkhole.jar > app.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 60); do
+            if stats=$(curl -fs localhost:8080/api/stats); then break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 1
+          done
+          echo "stats: $stats"
+          if ! echo "$stats" | grep -Eq '"staticBlocklistSize":[1-9]'; then
+            cat app.log
+            exit 1
+          fi

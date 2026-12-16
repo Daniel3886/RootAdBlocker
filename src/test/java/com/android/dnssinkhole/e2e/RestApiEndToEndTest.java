@@ -135,8 +135,9 @@ class RestApiEndToEndTest {
                 .expectStatus()
                 .isOk()
                 .expectBody()
+                // The blocklist folder doesn't exist, so the built-in sample list is loaded.
                 .jsonPath("$.staticBlocklistSize")
-                .isEqualTo(0)
+                .isEqualTo(4)
                 .jsonPath("$.totalQueriesLogged")
                 .isNumber()
                 .jsonPath("$.totalBlocked")
