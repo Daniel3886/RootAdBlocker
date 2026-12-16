@@ -29,8 +29,8 @@ class Settings(context: Context) {
         private const val KEY_PORT = "api_port"
         private const val KEY_BOOT = "start_on_boot"
 
-        // Where the README's setup steps clone the project.
-        const val DEFAULT_REPO = "/data/data/com.termux/files/home/RootDNS"
+        // The install folder the README's setup steps create in the Termux home.
+        const val DEFAULT_REPO = "/data/data/com.termux/files/home/rootadblocker"
         const val DEFAULT_PORT = 8080
     }
 }

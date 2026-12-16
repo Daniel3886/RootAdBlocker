@@ -7,8 +7,8 @@ RAB_JAR=dns-sinkhole.jar
 RAB_LOG=data/backend.log
 RAB_LOG_MAX_BYTES=1048576
 
-# The root shell has Android's environment, not Termux's. run-android.sh and
-# the java it finds need Termux's PATH and folders.
+# The root shell has Android's environment, not Termux's. Termux's java needs
+# Termux's PATH and folders.
 rab_env() {
     export PREFIX="$RAB_TERMUX/usr"
     export HOME="$RAB_TERMUX/home"
@@ -26,26 +26,45 @@ rab_status() {
     if [ -n "$(rab_pids)" ]; then echo running; else echo stopped; fi
 }
 
-# $1: repository folder on the device (the one holding run-android.sh).
+# Makes $1 belong to the owner of the current folder, so files root creates
+# in the install folder stay editable from Termux.
+rab_own() {
+    owner=$(stat -c %u:%g . 2>/dev/null)
+    if [ -n "$owner" ]; then chown "$owner" "$@" 2>/dev/null; fi
+    return 0
+}
+
+# $1: install folder on the device (the one holding dns-sinkhole.jar).
 rab_start() {
     rab_env
     cd "$1" 2>/dev/null || { echo "Folder not found: $1"; return 2; }
-    [ -f run-android.sh ] || { echo "run-android.sh not found in $1. Clone the project into this folder first."; return 2; }
-    [ -f "target/$RAB_JAR" ] || {
+    [ -f "$RAB_JAR" ] || {
         echo "Nothing is installed in the install folder yet. Open Settings and tap Update to install the latest release."
         return 3
     }
-    [ -x "$PREFIX/bin/bash" ] || { echo "Termux bash not found at $PREFIX/bin/bash"; return 4; }
+    [ -x "$PREFIX/bin/java" ] || { echo "Install Java in Termux: pkg install openjdk-17"; return 4; }
+    here=$(pwd -P)
+    # pgrep finds a copy started from an old clone too. Its working folder
+    # tells them apart.
+    for pid in $(rab_pids); do
+        dir=$(readlink "/proc/$pid/cwd" 2>/dev/null) || continue
+        if [ "$dir" != "$here" ]; then
+            echo "An older copy is running from $dir. Both can't use port 53. Tap Stop, then Start again."
+            return 6
+        fi
+    done
     if [ -n "$(rab_pids)" ]; then echo "Already running"; return 0; fi
 
     mkdir -p data
+    rab_own data
     if [ -f "$RAB_LOG" ] && [ "$(wc -c < "$RAB_LOG")" -gt "$RAB_LOG_MAX_BYTES" ]; then
         mv -f "$RAB_LOG" "$RAB_LOG.1"
     fi
     echo "=== Started from the app at $(date) ===" >> "$RAB_LOG"
-    # Redirect every stream so the root shell doesn't wait on the child, and
-    # nohup so it survives the app closing.
-    nohup "$PREFIX/bin/bash" ./run-android.sh < /dev/null >> "$RAB_LOG" 2>&1 &
+    # The shell is already root, so java runs directly with no su. Redirect
+    # every stream so the root shell doesn't wait on the child, and nohup so it
+    # survives the app closing.
+    nohup "$PREFIX/bin/java" -jar "$RAB_JAR" --spring.profiles.active=prod < /dev/null >> "$RAB_LOG" 2>&1 &
     echo "Started"
 }
 
@@ -67,7 +86,7 @@ rab_stop() {
     fi
 }
 
-# $1: repository folder, $2: number of lines.
+# $1: install folder, $2: number of lines.
 rab_log() {
     [ -f "$1/$RAB_LOG" ] && tail -n "$2" "$1/$RAB_LOG"
     return 0
@@ -79,32 +98,32 @@ rab_installed() {
     return 0
 }
 
-# $1: repository folder, $2: a verified jar to install, $3: its release tag.
+# $1: install folder, $2: a verified jar to install, $3: its release tag.
 # Keeps the previous jar as .bak and restarts the backend only if it was running.
 rab_install() {
     rab_env
     cd "$1" 2>/dev/null || { echo "Folder not found: $1"; return 2; }
     [ -f "$2" ] || { echo "Downloaded release not found: $2"; return 5; }
-    mkdir -p target data
-    owner=$(stat -c %u:%g . 2>/dev/null)
+    mkdir -p data
+    rab_own data
     was_running=$(rab_pids)
     if [ -n "$was_running" ]; then rab_stop > /dev/null; fi
-    if [ -f "target/$RAB_JAR" ]; then cp -f "target/$RAB_JAR" "target/$RAB_JAR.bak"; fi
-    cp -f "$2" "target/$RAB_JAR.new" && mv -f "target/$RAB_JAR.new" "target/$RAB_JAR" || {
-        echo "Couldn't copy the release into $1/target"
+    if [ -f "$RAB_JAR" ]; then cp -f "$RAB_JAR" "$RAB_JAR.bak"; fi
+    if ! { cp -f "$2" "$RAB_JAR.new" && mv -f "$RAB_JAR.new" "$RAB_JAR"; }; then
+        echo "Couldn't copy the release into $1"
         return 5
-    }
-    chmod 644 "target/$RAB_JAR"
-    if [ -n "$owner" ]; then chown "$owner" target "target/$RAB_JAR" 2>/dev/null; fi
+    fi
+    chmod 644 "$RAB_JAR"
+    rab_own "$RAB_JAR"
     echo "$3" > data/installed-release
     if [ -n "$was_running" ]; then rab_start "$1" > /dev/null; fi
     echo "Installed $3"
 }
 
-# Prints every folder in the Termux home that holds run-android.sh.
+# Prints every folder in the Termux home that holds dns-sinkhole.jar.
 rab_detect() {
     for d in "$RAB_TERMUX"/home/*/; do
-        [ -f "${d}run-android.sh" ] && echo "${d%/}"
+        [ -f "${d}$RAB_JAR" ] && echo "${d%/}"
     done
     return 0
 }
