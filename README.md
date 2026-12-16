@@ -312,17 +312,20 @@ http://<phone-ip>:8080/api/stats
 rooted phone and replaces the Termux commands above with buttons:
 
 - **Control:** start, stop and restart the blocker through a root shell (it runs
-  `run-android.sh` for you), with query counters and a plain-language activity log.
+  Java for you), with query counters and a plain-language activity log.
 - **Queries:** the last 100 lookups, filterable by blocked or allowed. Tap one to
   allow, block or copy its domain.
 - **Rules:** add, filter and delete your own block and allow rules.
 - **Settings:** install the latest GitHub release (checked against GitHub's SHA-256
-  digest, previous jar kept as `target/dns-sinkhole.jar.bak`), the install folder,
+  digest, previous jar kept as `dns-sinkhole.jar.bak`), the install folder,
   the API port, and start on boot.
 
-The app talks to the REST API on `127.0.0.1:8080` and needs root from Magisk. It
-still expects the project to be cloned in Termux (step 5), because it starts the
-blocker with `run-android.sh`.
+The app talks to the REST API on `127.0.0.1:8080` and needs root from Magisk and
+Java from Termux (`pkg install openjdk-17`). It runs `dns-sinkhole.jar` from the
+install folder, `~/rootadblocker` in the Termux home by default, so no clone or
+Maven build is needed. Start refuses to run while a copy started from another
+folder (such as an old clone) is still running, because both need port 53. Tap
+Stop first.
 
 Build it with:
 
