@@ -214,15 +214,31 @@ To change a setting, start from the template:
 wget -O .env https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/.env.example
 ```
 
-### 6. Get the jar
+### 6. Get the `rootadblocker` command and the jar
 
-Download it from the latest GitHub release:
+`rootadblocker` starts, stops and updates the blocker from Termux. It runs the
+same shell functions as the [Android app](#android-app), so the two can be
+used interchangeably. Put it in the install folder and on your `PATH`:
 
 ```bash
-wget -O dns-sinkhole.jar https://github.com/Daniel3886/RootAdBlocker/releases/latest/download/dns-sinkhole.jar
+mkdir -p ~/rootadblocker/bin
+for f in rootadblocker backend.sh; do
+  wget -O ~/rootadblocker/bin/$f https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/scripts/$f
+done
+chmod +x ~/rootadblocker/bin/rootadblocker
+ln -sf ~/rootadblocker/bin/rootadblocker $PREFIX/bin/rootadblocker
 ```
 
-Or build it on your PC and copy it over:
+Then install the latest release. It checks the download against the SHA-256
+GitHub publishes, and records the release tag so the app and `status` know
+which version is installed:
+
+```bash
+rootadblocker update
+```
+
+Or build the jar on your PC and copy it over. `status` then shows the version
+as unknown:
 
 ```bash
 # on your PC, inside the project folder:
@@ -233,18 +249,26 @@ scp -P 8022 target/dns-sinkhole.jar <username>@<device-ip>:~/rootadblocker/
 ### 7. Run
 
 ```bash
-su -c "cd $HOME/rootadblocker && $PREFIX/bin/java -jar dns-sinkhole.jar --spring.profiles.active=prod"
+rootadblocker start     # starts in the background
+rootadblocker status    # Running or Stopped, and the installed release
+rootadblocker log       # the last 50 lines; rootadblocker log 200 for more
+rootadblocker restart
+rootadblocker stop
 ```
 
-It runs as root with the `prod` profile, which is what lets it bind port 53.
-`$HOME` and `$PREFIX` are inside double quotes, so Termux's shell fills them in
-before `su` starts the root shell, which has a different home folder. Add
-settings at the end, e.g. `--sinkhole.upstream-dns=9.9.9.9`.
+Each command asks Magisk for root through `su`, then runs
+`java -jar dns-sinkhole.jar --spring.profiles.active=prod` from
+`~/rootadblocker`. Root and the `prod` profile are what let it bind port 53.
+It keeps running after you close Termux, and writes its output to
+`data/backend.log`. To use another folder, set `ROOTADBLOCKER_HOME`.
 
-Expected output:
+After `start`, `rootadblocker log` should show:
 
 Loaded <N> domains into the static blocklist from /data/data/com.termux/files/home/rootadblocker/blocklist
 DNS sinkhole listening on UDP port 53
+
+`start` refuses to run a second copy, and refuses while a copy from another
+folder (such as an old clone) holds port 53.
 
 Keep it alive in the background: run `termux-wake-lock` first, disable
 battery optimization for Termux in Android settings, and keep the phone
@@ -330,6 +354,15 @@ folder (such as an old clone) is still running, because both need port 53.
 Copy its rules over first in Settings, then tap Stop and Start. If you start
 without copying, the install folder gets a new empty database, and the copy
 then refuses to replace it.
+
+### Switching between the app and the terminal
+
+The app and `rootadblocker` use the same install folder, the same database,
+the same log and the same start and stop code (`scripts/backend.sh`). Start
+it from one and stop it from the other, or update from either: the other one
+shows the right state. The log marks where each start came from, e.g.
+`=== Started from the terminal at ... ===`. Neither needs the other, so you
+can run with only the app, only the terminal, or both.
 
 Build it with:
 
