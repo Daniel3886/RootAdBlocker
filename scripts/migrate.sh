@@ -17,6 +17,9 @@
 set -u
 
 JAR=dns-sinkhole.jar
+# Matches the blocker's java command line only. The bare jar name would also
+# match a command that mentions the file, such as wget -O dns-sinkhole.jar.
+PROCESS='[-]jar [^ ]*dns-sinkhole[.]jar'
 DB=data/sinkhole.mv.db
 STOP_WAIT_SECONDS=20
 
@@ -28,7 +31,7 @@ fail() {
 # Prints the pids of blockers whose working folder is $1. pgrep alone can't
 # tell an old clone from the install folder, because both run dns-sinkhole.jar.
 pids_in() {
-    for pid in $(pgrep -f "$JAR" 2>/dev/null); do
+    for pid in $(pgrep -f "$PROCESS" 2>/dev/null); do
         if [ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" = "$1" ]; then echo "$pid"; fi
     done
 }
