@@ -136,11 +136,11 @@ https://f-droid.org/en/packages/com.termux/
 ```bash
 pkg update && pkg upgrade
 termux-setup-storage
-pkg install openssh openjdk-17 wget
+pkg install openssh
 ```
 
-Java is the only thing the blocker needs. There's no clone and no Maven build
-on the device.
+Java is the only thing the blocker needs, and step 5 installs it. There's no
+clone and no Maven build on the device.
 
 ### 3. Set up SSH so you can work from your PC instead of the device screen
 
@@ -176,15 +176,23 @@ So the IP you SSH/connect to never changes, set a **DHCP/static lease** on
 your router for the device's Wi-Fi MAC address (Settings → About device →
 Status → Wi-Fi MAC address).
 
-### 5. Make the install folder
+### 5. Install
 
-Run these in Termux, not as root, so the folder belongs to the Termux user
-and you can still edit `.env` later:
+Run this in Termux, not with `su`, so the files belong to the Termux user and
+you can still edit `.env` later:
 
 ```bash
-mkdir -p ~/rootadblocker/blocklist ~/rootadblocker/data
-cd ~/rootadblocker
+curl -fsSL https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/scripts/install.sh | sh
 ```
+
+If `curl` stops with "CANNOT LINK EXECUTABLE … library not found", an earlier
+upgrade only half finished. Run `yes | pkg upgrade`, then the line above again.
+
+It installs Java if it's missing, makes the install folder with a blocklist
+from [StevenBlack/hosts](https://github.com/StevenBlack/hosts), installs the
+`rootadblocker` command, and installs the latest release, checked against the
+SHA-256 GitHub publishes. Magisk asks for root for that last step. Running it
+again keeps your blocklist and settings, and updates the command.
 
 The app finds everything relative to the folder it starts in, so the folder
 holds the whole install:
@@ -193,15 +201,10 @@ holds the whole install:
 ~/rootadblocker/
   dns-sinkhole.jar   the app
   .env               optional settings, see Configuration
+  bin/               the rootadblocker command
   blocklist/         hosts-style lists; every regular file is loaded
   config/            optional application-*.yml overrides
-  data/              the H2 database (rules and query history)
-```
-
-Download one or more real blocklists into `blocklist/`:
-
-```bash
-wget -O blocklist/hosts.txt https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+  data/              the H2 database (rules and query history) and backend.log
 ```
 
 If `blocklist/` is missing or holds no domains, for example after a failed
@@ -211,34 +214,13 @@ domains instead. It still starts, but it only blocks properly with a full list.
 To change a setting, start from the template:
 
 ```bash
-wget -O .env https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/.env.example
+curl -fsSL -o ~/rootadblocker/.env https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/.env.example
 ```
 
-### 6. Get the `rootadblocker` command and the jar
+### 6. Use your own build of the jar (optional)
 
-`rootadblocker` starts, stops and updates the blocker from Termux. It runs the
-same shell functions as the [Android app](#android-app), so the two can be
-used interchangeably. Put it in the install folder and on your `PATH`:
-
-```bash
-mkdir -p ~/rootadblocker/bin
-for f in rootadblocker backend.sh; do
-  wget -O ~/rootadblocker/bin/$f https://raw.githubusercontent.com/Daniel3886/RootAdBlocker/main/scripts/$f
-done
-chmod +x ~/rootadblocker/bin/rootadblocker
-ln -sf ~/rootadblocker/bin/rootadblocker $PREFIX/bin/rootadblocker
-```
-
-Then install the latest release. It checks the download against the SHA-256
-GitHub publishes, and records the release tag so the app and `status` know
-which version is installed:
-
-```bash
-rootadblocker update
-```
-
-Or build the jar on your PC and copy it over. `status` then shows the version
-as unknown:
+`rootadblocker update` installs the latest release. To run a jar you built
+instead, copy it over. `status` then shows the version as unknown:
 
 ```bash
 # on your PC, inside the project folder:
@@ -347,7 +329,7 @@ rooted phone and replaces the Termux commands above with buttons:
   [Moving from a clone](#moving-from-a-clone-to-the-install-folder).
 
 The app talks to the REST API on `127.0.0.1:8080` and needs root from Magisk and
-Java from Termux (`pkg install openjdk-17`). It runs `dns-sinkhole.jar` from the
+Java from Termux (the installer in [step 5](#5-install) sets it up). It runs `dns-sinkhole.jar` from the
 install folder, `~/rootadblocker` in the Termux home by default, so no clone or
 Maven build is needed. Start refuses to run while a copy started from another
 folder (such as an old clone) is still running, because both need port 53.
