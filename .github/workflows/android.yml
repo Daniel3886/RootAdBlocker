@@ -41,3 +41,30 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/reports/
           if-no-files-found: warn
+
+  # Run this workflow by hand (Actions > Android > Run workflow, pick a branch)
+  # to put that branch's debug APK on the android-test pre-release, so a phone
+  # can download it from GitHub. The app's Update ignores pre-releases.
+  publish-test-apk:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the debug APK
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n rootadblocker-app -D artifact
+          cp "$(find artifact -name '*.apk' | head -n 1)" rootadblocker-debug.apk
+          notes="Debug build of $GITHUB_REF_NAME at ${GITHUB_SHA::7}, for testing on a phone. It can't update or be updated by a signed release."
+          if gh release view android-test > /dev/null 2>&1; then
+            gh release upload android-test rootadblocker-debug.apk --clobber
+            gh release edit android-test --notes "$notes"
+          else
+            gh release create android-test rootadblocker-debug.apk --prerelease --target "$GITHUB_SHA" \
+              --title "Android test build" --notes "$notes"
+          fi
