@@ -331,13 +331,71 @@ Copy its rules over first in Settings, then tap Stop and Start. If you start
 without copying, the install folder gets a new empty database, and the copy
 then refuses to replace it.
 
-Build it with:
+Download `rootadblocker.apk` from the
+[latest release](https://github.com/Daniel3886/RootAdBlocker/releases/latest)
+and open it on the phone. Every release is signed with the same key, so the
+next one installs over it.
+
+For testing a change, build a debug APK:
 
 ```bash
 cd android
-./gradlew assembleRelease
+./gradlew assembleDebug
 ```
 
-or download the `rootadblocker-app` artifact from the **Android** workflow run on
-GitHub Actions. Either APK is signed with a debug key, so install it with
-`adb install` or by opening the file on the phone.
+or download the `rootadblocker-app` artifact from the **Android** workflow run
+on GitHub Actions. Both are signed with a debug key, so they can't install
+over a release, and a release can't install over them.
+
+### Switching from a debug APK to a release
+
+Android only installs an update signed with the same key as the installed
+app. If you installed a debug APK, uninstall it once, then install
+`rootadblocker.apk`. Uninstalling resets the app's own settings (install
+folder, API port, start on boot), so check them in Settings afterwards. Your
+rules, query history and `.env` live in the install folder, so they stay.
+Blocking keeps running while you do this, because the blocker runs on its own.
+
+## Releases
+
+Pushing a `v*` tag runs the **Release** workflow. It checks the tag matches
+the version in `pom.xml`, builds and tests the jar and the app, signs the APK
+with the release key, checks the signature with `apksigner`, and attaches
+`dns-sinkhole.jar` and `rootadblocker.apk` to the GitHub release. The APK's
+version comes from the tag: `v0.3.0` gives versionName `0.3.0` and versionCode
+`3000`.
+
+```bash
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+### The signing key
+
+Create it once, on your PC:
+
+```bash
+keytool -genkeypair -v -keystore rootadblocker-release.jks -alias rootadblocker -keyalg RSA -keysize 4096 -validity 10950
+```
+
+keytool asks for a password. The keystore is PKCS12, so the key uses the same
+password. Back up the `.jks` file and the password somewhere other than GitHub,
+such as a password manager. If you lose them, the next release can't install
+over the old one, and everyone has to uninstall to update.
+
+Then add four repository secrets. `gh secret set` without `--body` asks for the
+value, so the password never lands in your shell history:
+
+```bash
+base64 -w0 rootadblocker-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS --body rootadblocker
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+Only the Release workflow reads them, and only on a tag push. It decodes the
+keystore into the runner's temporary folder and deletes it after the build.
+To build a signed APK locally, set `RAB_KEYSTORE_FILE`,
+`RAB_KEYSTORE_PASSWORD`, `RAB_KEY_ALIAS` and `RAB_KEY_PASSWORD` before
+`./gradlew assembleRelease`. Without them a local release build uses the debug
+key, and a release build on CI fails.
