@@ -257,6 +257,43 @@ If you cloned the project and built it on the device, that still works:
 Building and updating the clone also needs `pkg install git maven`.
 Don't run both at once, because only one can use port 53.
 
+### Moving from a clone to the install folder
+
+Your rules and query history live in the clone's `data/` folder, and the
+database password in its `.env`. To carry them over, update the clone and run
+the migration script as root:
+
+```bash
+cd ~/RootAdBlocker && git pull
+su -c "sh $HOME/RootAdBlocker/scripts/migrate.sh"
+```
+
+It stops the blocker running from the clone, then copies into
+`~/rootadblocker`:
+
+| From the clone | Holds |
+|---|---|
+| `data/sinkhole.mv.db` | Your block and allow rules, and query history |
+| `.env` | Database user and password, ports, upstream DNS |
+| `config/` | Device-local overrides |
+| `blocklist/` | Your lists. A file the install folder already has is kept |
+| `target/dns-sinkhole.jar` | The jar, if the install folder has none yet |
+| `data/installed-release` | The installed release tag, if there is one |
+
+`.env` is copied exactly, because H2 stores the user and password inside the
+database file: with a different `DB_PASSWORD` the copy fails to open with
+"Wrong user name or password". If the install folder had its own `.env`, it's
+kept as `.env.before-migration`. The script never prints `.env`.
+
+The script refuses to run if the install folder already has a database, so
+running it twice is safe. To use another folder, pass both paths:
+`migrate.sh <old clone> <install folder>`.
+
+To go back, stop the new install and start the clone again with
+`./run-android.sh`. It still has its own database and `.env`. Keep it that
+way: once a newer jar opens the copied database, Flyway may upgrade its
+schema, and an older jar can then fail to start on it.
+
 ### 8. Point a device at it
 
 On the client device (phone/laptop), set its DNS server manually to the selected devices
