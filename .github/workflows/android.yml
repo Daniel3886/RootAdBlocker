@@ -29,6 +29,9 @@ jobs:
           java-version: '17'
           cache: gradle
       - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+      # Settings runs the migration script from the APK's assets.
+      - name: Check the APK bundles migrate.sh
+        run: unzip -l app/build/outputs/apk/release/app-release.apk assets/migrate.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
