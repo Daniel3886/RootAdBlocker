@@ -318,14 +318,18 @@ rooted phone and replaces the Termux commands above with buttons:
 - **Rules:** add, filter and delete your own block and allow rules.
 - **Settings:** install the latest GitHub release (checked against GitHub's SHA-256
   digest, previous jar kept as `dns-sinkhole.jar.bak`), the install folder,
-  the API port, and start on boot.
+  the API port, and start on boot. **Copy from an old setup** runs
+  `scripts/migrate.sh` for you, see
+  [Moving from a clone](#moving-from-a-clone-to-the-install-folder).
 
 The app talks to the REST API on `127.0.0.1:8080` and needs root from Magisk and
 Java from Termux (`pkg install openjdk-17`). It runs `dns-sinkhole.jar` from the
 install folder, `~/rootadblocker` in the Termux home by default, so no clone or
 Maven build is needed. Start refuses to run while a copy started from another
-folder (such as an old clone) is still running, because both need port 53. Tap
-Stop first.
+folder (such as an old clone) is still running, because both need port 53.
+Copy its rules over first in Settings, then tap Stop and Start. If you start
+without copying, the install folder gets a new empty database, and the copy
+then refuses to replace it.
 
 Build it with:
 
