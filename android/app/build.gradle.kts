@@ -3,6 +3,24 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// The release workflow sets these from the tag and from repository secrets.
+// None of them are set on pull requests, so those builds never see the key.
+fun env(name: String): String? = providers.environmentVariable(name).orNull
+
+val keystore = env("RAB_KEYSTORE_FILE")
+val onCi = env("CI") == "true"
+
+// The tag without its "v", e.g. 0.3.0. Android only installs an update with a
+// higher versionCode, so 0.3.0 becomes 3000 and 1.2.10 becomes 1002010.
+val releaseVersion = env("RAB_VERSION")
+val releaseVersionCode = releaseVersion?.let { version ->
+    val match = requireNotNull(Regex("""(\d+)\.(\d{1,3})\.(\d{1,3})""").matchEntire(version)) {
+        "RAB_VERSION must look like 1.2.3, not $version"
+    }
+    val (major, minor, patch) = match.destructured
+    major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
+}
+
 android {
     namespace = "io.github.daniel3886.rootadblocker"
     compileSdk = 36
@@ -11,16 +29,30 @@ android {
         applicationId = "io.github.daniel3886.rootadblocker"
         minSdk = 25
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseVersionCode ?: 1
+        versionName = releaseVersion ?: "dev"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keystore != null) {
+                storeFile = file(keystore)
+                storePassword = env("RAB_KEYSTORE_PASSWORD")
+                keyAlias = env("RAB_KEY_ALIAS")
+                keyPassword = env("RAB_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the APK from CI installs without a
-            // keystore. Use your own signing config before sharing it.
-            signingConfig = signingConfigs.getByName("debug")
+            // Every release must be signed with the same key, or it can't
+            // install over the last one. On CI a missing key fails the build
+            // (SigningConfig "release" is missing required property
+            // "storeFile") instead of falling back to the debug key. Local
+            // builds without it still use the debug key.
+            signingConfig = signingConfigs.getByName(if (keystore != null || onCi) "release" else "debug")
         }
     }
 
