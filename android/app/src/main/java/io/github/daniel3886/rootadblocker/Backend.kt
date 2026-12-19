@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Starts and stops the backend through a root shell. The shell functions live
- * in assets/backend.sh; see that file for what each one does.
+ * in scripts/backend.sh, bundled as an asset; see that file for what each one does.
  */
 object Backend {
 

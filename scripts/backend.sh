@@ -1,8 +1,11 @@
-# Shell functions the app loads into its root shell (libsu) to control the
-# backend. The app calls each one in a subshell, e.g. ( rab_start '/path' ),
-# so they must stay POSIX sh: Android's /system/bin/sh is mksh, not bash.
+# Shell functions that control the backend. The Android app loads them into
+# its root shell (libsu), and scripts/rootadblocker loads them in Termux, so
+# both start, stop and install the same way. Each call runs in a subshell,
+# e.g. ( rab_start '/path' ), and they must stay POSIX sh: Android's
+# /system/bin/sh is mksh, not bash.
 
-RAB_TERMUX=/data/data/com.termux/files
+# Tests point this at a fake Termux tree.
+RAB_TERMUX=${RAB_TERMUX:-/data/data/com.termux/files}
 RAB_JAR=dns-sinkhole.jar
 # Matches the blocker's java command line only. The bare jar name would also
 # match a command that mentions the file, such as wget -O dns-sinkhole.jar.
@@ -63,7 +66,7 @@ rab_start() {
     if [ -f "$RAB_LOG" ] && [ "$(wc -c < "$RAB_LOG")" -gt "$RAB_LOG_MAX_BYTES" ]; then
         mv -f "$RAB_LOG" "$RAB_LOG.1"
     fi
-    echo "=== Started from the app at $(date) ===" >> "$RAB_LOG"
+    echo "=== Started from ${RAB_CALLER:-the app} at $(date) ===" >> "$RAB_LOG"
     # The shell is already root, so java runs directly with no su. Redirect
     # every stream so the root shell doesn't wait on the child, and nohup so it
     # survives the app closing.
