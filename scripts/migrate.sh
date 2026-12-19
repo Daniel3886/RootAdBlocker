@@ -84,16 +84,15 @@ copy_folder() {
 }
 
 # H2 keeps the user and password inside the database file, so the copied
-# database only opens with the old .env. The install folder's own .env is
-# kept next to it in case it held other settings. Never print .env: it holds
-# the database password.
+# database only opens with the clone's .env, or with none if the clone had
+# none. The install folder's own .env is kept next to it in case it held other
+# settings. Never print .env: it holds the database password.
 copy_env() {
-    [ -f "$from/.env" ] || return 0
-    if [ -f "$to/.env" ] && cmp -s "$from/.env" "$to/.env"; then return 0; fi
-    if [ -f "$to/.env" ]; then
+    if [ -f "$to/.env" ] && ! { [ -f "$from/.env" ] && cmp -s "$from/.env" "$to/.env"; }; then
         mv -f "$to/.env" "$to/.env.before-migration" || fail "Couldn't move $to/.env aside" 5
         echo "Moved the install folder's own .env to .env.before-migration"
     fi
+    [ -f "$from/.env" ] || return 0
     copy_if_missing .env
     chmod 600 "$to/.env"
     if grep -qF "$from" "$to/.env"; then
@@ -139,6 +138,8 @@ copy_if_missing data/installed-release
 # The database goes last: its presence is what marks the migration as done.
 copy_if_missing "$DB"
 
-chown -R "$owner" "$to" 2>/dev/null
+if ! chown -R "$owner" "$to"; then
+    echo "Warning: couldn't hand $to to the Termux user, so Termux may not be able to edit it. Run: su -c \"chown -R $owner $to\""
+fi
 
 echo "Done. Your rules are in $to now. $from keeps its own copy, so you can go back to it."

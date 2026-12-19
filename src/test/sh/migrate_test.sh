@@ -124,6 +124,16 @@ start_in "$clone" target/dns-sinkhole.jar
 expect_rule "the old clone"
 stop
 
+echo "== a clone without .env doesn't leave the install folder's password in place"
+bare=$work/home/bare
+fresh=$work/home/fresh
+mkdir -p "$bare/data" "$fresh"
+touch "$bare/data/sinkhole.mv.db"
+echo 'DB_PASSWORD=a-different-password' > "$fresh/.env"
+out=$(sh "$migrate" "$bare" "$fresh") || fail "migrate.sh exited $?: $out"
+[ ! -e "$fresh/.env" ] || fail "the install folder kept a .env the copied database wasn't made with"
+grep -q a-different-password "$fresh/.env.before-migration" || fail "the install folder's own .env wasn't kept aside"
+
 echo "== refuses to run without root"
 # The checkout may sit in a home folder nobody can't read, so use a copy.
 chmod 755 "$work"
