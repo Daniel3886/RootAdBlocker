@@ -29,6 +29,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    sourceSets {
+        // scripts/migrate.sh, the same file the README runs from a clone.
+        getByName("main").assets.srcDir(rootDir.resolve("../scripts"))
+    }
+
     buildFeatures {
         viewBinding = true
     }

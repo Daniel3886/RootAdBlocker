@@ -5,6 +5,7 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.daniel3886.rootadblocker.databinding.ActivitySettingsBinding
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -29,6 +30,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.bootSwitch.setOnCheckedChangeListener { _, checked -> settings.startOnBoot = checked }
         binding.checkButton.setOnClickListener { checkForUpdates() }
         binding.updateButton.setOnClickListener { update() }
+        binding.migrateButton.setOnClickListener { findOldSetups() }
 
         checkForUpdates()
     }
@@ -93,6 +95,73 @@ class SettingsActivity : AppCompatActivity() {
                 binding.updateButton.setText(R.string.update_to_latest)
             }
         }
+    }
+
+    private fun findOldSetups() {
+        if (busy) return
+        busy = true
+        binding.migrateButton.isEnabled = false
+        binding.migrateButton.setText(R.string.migrate_looking)
+        lifecycleScope.launch {
+            saveInstallFields()
+            if (!Backend.hasRoot()) {
+                resetMigrateButton()
+                showMessage(R.string.migrate_failed, getString(R.string.status_no_root))
+                return@launch
+            }
+            val folders = Backend.oldSetups(this@SettingsActivity, settings.repoPath)
+            resetMigrateButton()
+            when (folders.size) {
+                0 -> showMessage(R.string.migrate, getString(R.string.migrate_none))
+                1 -> confirmMigrate(folders.single())
+                else -> MaterialAlertDialogBuilder(this@SettingsActivity)
+                    .setTitle(R.string.migrate_pick)
+                    .setItems(folders.map { it.substringAfterLast('/') }.toTypedArray()) { _, i -> confirmMigrate(folders[i]) }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+        }
+    }
+
+    private fun confirmMigrate(from: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.migrate_confirm_title, from.substringAfterLast('/')))
+            .setMessage(R.string.migrate_confirm_message)
+            .setPositiveButton(R.string.migrate_copy) { _, _ -> migrate(from) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun migrate(from: String) {
+        if (busy) return
+        busy = true
+        binding.migrateButton.isEnabled = false
+        binding.migrateButton.setText(R.string.migrate_running)
+        lifecycleScope.launch {
+            val result = try {
+                Backend.migrate(this@SettingsActivity, from, settings.repoPath)
+            } catch (e: IOException) {
+                Backend.Result(false, e.message ?: e.toString())
+            }
+            resetMigrateButton()
+            // The script's own lines say what was copied or kept, and why it refused.
+            showMessage(if (result.success) R.string.migrate_done else R.string.migrate_failed, result.output)
+            if (result.success) checkForUpdates()
+        }
+    }
+
+    private fun resetMigrateButton() {
+        busy = false
+        binding.migrateButton.isEnabled = true
+        binding.migrateButton.setText(R.string.migrate)
+    }
+
+    private fun showMessage(title: Int, message: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     private fun showUpdateAvailable(installed: String?, latestTag: String) {

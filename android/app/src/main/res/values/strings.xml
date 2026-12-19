@@ -85,6 +85,18 @@
     <string name="install">Install</string>
     <string name="api_port">API port</string>
     <string name="invalid_port">Use a port from 1 to 65535</string>
+    <string name="migrate">Copy from an old setup</string>
+    <string name="migrate_note">Brings rules, settings and lists over from a folder you used before the app, such as a clone. That folder keeps its own copy.</string>
+    <string name="migrate_looking">Looking for an old setup…</string>
+    <string name="migrate_none">No other folder in the Termux home has rules to copy.</string>
+    <string name="migrate_pick">Copy from which folder?</string>
+    <string name="migrate_confirm_title">Copy from %1$s?</string>
+    <string name="migrate_confirm_message">Blocking from that folder stops first. Its rules, settings and lists are then copied into the install folder. When it\'s done, start blocking on the Control tab.</string>
+    <string name="migrate_copy">Copy</string>
+    <string name="migrate_running">Copying…</string>
+    <string name="migrate_done">Copied</string>
+    <string name="migrate_failed">Couldn\'t copy</string>
+    <string name="ok">OK</string>
     <string name="start_on_boot">Start on boot</string>
     <string name="start_on_boot_detail">Start blocking when the phone turns on</string>
 </resources>

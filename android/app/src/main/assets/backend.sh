@@ -49,7 +49,7 @@ rab_start() {
     for pid in $(rab_pids); do
         dir=$(readlink "/proc/$pid/cwd" 2>/dev/null) || continue
         if [ "$dir" != "$here" ]; then
-            echo "An older copy is running from $dir. Both can't use port 53. Tap Stop, then Start again."
+            echo "An older copy is running from $dir, and both can't use port 53. To bring its rules here, open Settings and tap Copy from an old setup. To start without them, tap Stop, then Start again."
             return 6
         fi
     done
@@ -118,6 +118,17 @@ rab_install() {
     echo "$3" > data/installed-release
     if [ -n "$was_running" ]; then rab_start "$1" > /dev/null; fi
     echo "Installed $3"
+}
+
+# $1: install folder. Prints every other folder in the Termux home with a
+# database, such as a clone from before the app, that migrate.sh can copy.
+rab_old_setups() {
+    here=$(cd "$1" 2>/dev/null && pwd -P)
+    for d in "$RAB_TERMUX"/home/*/; do
+        d=${d%/}
+        [ -f "$d/data/sinkhole.mv.db" ] && [ "$(cd "$d" && pwd -P)" != "$here" ] && echo "$d"
+    done
+    return 0
 }
 
 # Prints every folder in the Termux home that holds dns-sinkhole.jar.
