@@ -358,7 +358,8 @@ Blocking keeps running while you do this, because the blocker runs on its own.
 
 ## Releases
 
-Pushing a `v*` tag runs the **Release** workflow. It checks the tag matches
+Pushing a tag like `v0.3.0` runs the **Release** workflow. It checks the tag is
+three plain numbers (no `-rc1` suffix), that it matches
 the version in `pom.xml`, builds and tests the jar and the app, signs the APK
 with the release key, checks the signature with `apksigner`, and attaches
 `dns-sinkhole.jar` and `rootadblocker.apk` to the GitHub release. The APK's

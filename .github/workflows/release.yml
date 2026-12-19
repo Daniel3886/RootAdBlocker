@@ -21,8 +21,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # The APK's versionCode needs a plain 1.2.3, so a tag like v0.3.0-rc1
+      # fails here instead of after the jar is built.
       - name: Check the tag matches pom.xml
         run: |
+          if [[ ! $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME must look like v1.2.3"
+            exit 1
+          fi
           version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in pom.xml"
