@@ -388,7 +388,7 @@ Then add four repository secrets. `gh secret set` without `--body` asks for the
 value, so the password never lands in your shell history:
 
 ```bash
-base64 -w0 rootadblocker-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+base64 < rootadblocker-release.jks | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
 gh secret set ANDROID_KEYSTORE_PASSWORD
 gh secret set ANDROID_KEY_ALIAS --body rootadblocker
 gh secret set ANDROID_KEY_PASSWORD
