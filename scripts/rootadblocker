@@ -1,0 +1,105 @@
+#!/bin/sh
+# Controls the blocker from Termux with the same functions the Android app
+# runs (backend.sh next to this file). Both use the same install folder, log
+# and running copy, so you can start it here and stop it in the app, or the
+# other way round.
+#
+#   rootadblocker start | stop | restart | status | log [lines] | update
+#
+# The install folder is rootadblocker in the Termux home, the app's default.
+# Set ROOTADBLOCKER_HOME to use another one.
+#
+# POSIX sh only, like backend.sh.
+
+set -u
+
+script=$(readlink -f "$0")
+# shellcheck source=scripts/backend.sh
+. "$(dirname "$script")/backend.sh"
+RAB_CALLER="the terminal"
+
+folder=${ROOTADBLOCKER_HOME:-$RAB_TERMUX/home/rootadblocker}
+releases=${RAB_RELEASES_URL:-https://api.github.com/repos/Daniel3886/RootAdBlocker/releases/latest}
+
+usage() {
+    echo "Usage: rootadblocker start | stop | restart | status | log [lines] | update"
+    exit 1
+}
+
+quote() {
+    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+# Port 53, stopping a blocker root started and writing into the install
+# folder all need root. su starts with root's environment, so the folder is
+# passed along.
+as_root() {
+    [ "$(id -u)" = 0 ] && return 0
+    command -v su > /dev/null || { echo "This needs root, and su wasn't found."; exit 1; }
+    cmd="ROOTADBLOCKER_HOME=$(quote "$folder") sh $(quote "$script")"
+    for arg in "$@"; do cmd="$cmd $(quote "$arg")"; done
+    exec su -c "$cmd"
+}
+
+# Prints field $2 of the asset object in JSON file $1 that is named
+# dns-sinkhole.jar. GitHub's JSON has no spaces inside these values, so
+# dropping whitespace and starting a line at each asset's own URL is enough
+# without jq. Assets also hold an uploader "url", so split on the asset path.
+jar_field() {
+    tr -d ' \n\r\t' < "$1" | sed 's|"url":"[^"]*/releases/assets/|\n|g' | grep "\"name\":\"$RAB_JAR\"" |
+        sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+# Downloads the latest release and installs it only if its SHA-256 matches the
+# digest GitHub publishes, like Settings > Update in the app.
+update() {
+    rab_env
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/rootadblocker.XXXXXX") || { echo "Couldn't make a temporary folder"; return 7; }
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fsSL "$releases" -o "$tmp/release.json" || { echo "Couldn't reach GitHub to check for updates"; return 7; }
+    tag=$(tr -d ' \n\r\t' < "$tmp/release.json" | sed -n 's/.*"tag_name":"\([^"]*\)".*/\1/p')
+    url=$(jar_field "$tmp/release.json" browser_download_url)
+    digest=$(jar_field "$tmp/release.json" digest)
+    digest=${digest#sha256:}
+    [ -n "$tag" ] && [ -n "$url" ] || { echo "The latest release has no $RAB_JAR"; return 7; }
+    if ! printf '%s' "$digest" | grep -Eq '^[0-9a-f]{64}$'; then
+        echo "GitHub gave no checksum for $RAB_JAR, so it can't be verified"
+        return 7
+    fi
+    if [ "$(rab_installed "$folder")" = "$tag" ]; then
+        echo "You have the latest release ($tag)"
+        return 0
+    fi
+    echo "Downloading $tag"
+    curl -fsSL "$url" -o "$tmp/$RAB_JAR" || { echo "Couldn't download $tag"; return 7; }
+    actual=$(sha256sum "$tmp/$RAB_JAR" | cut -d ' ' -f 1)
+    if [ "$actual" != "$digest" ]; then
+        echo "The download doesn't match GitHub's checksum, so it wasn't installed"
+        return 8
+    fi
+    ( rab_install "$folder" "$tmp/$RAB_JAR" "$tag" )
+}
+
+status() {
+    state=$( (rab_status) )
+    installed=$(rab_installed "$folder")
+    case $state in running) echo "Running" ;; *) echo "Stopped" ;; esac
+    echo "Install folder: $folder"
+    echo "Installed release: ${installed:-unknown}"
+}
+
+[ $# -ge 1 ] || usage
+case $1 in
+    start | stop | restart | status | log | update) ;;
+    *) usage ;;
+esac
+as_root "$@"
+
+case $1 in
+    start) ( rab_start "$folder" ) ;;
+    stop) ( rab_stop ) ;;
+    restart) ( rab_stop ) && ( rab_start "$folder" ) ;;
+    status) status ;;
+    log) ( rab_log "$folder" "${2:-50}" ) ;;
+    update) update ;;
+esac

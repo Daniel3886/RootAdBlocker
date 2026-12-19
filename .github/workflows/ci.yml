@@ -34,7 +34,10 @@ jobs:
             cat app.log
             exit 1
           fi
+      - name: Check the shell scripts
+        run: shellcheck -s sh -x scripts/* src/test/sh/*.sh
       - name: Carry an old clone's data over to a new install folder
         run: |
-          shellcheck -s sh scripts/migrate.sh src/test/sh/migrate_test.sh
           sudo env "PATH=$PATH" sh src/test/sh/migrate_test.sh target/dns-sinkhole.jar
+      - name: Control the blocker from the terminal
+        run: sudo env "PATH=$PATH" sh src/test/sh/rootadblocker_test.sh target/dns-sinkhole.jar
