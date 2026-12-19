@@ -4,6 +4,9 @@
 
 RAB_TERMUX=/data/data/com.termux/files
 RAB_JAR=dns-sinkhole.jar
+# Matches the blocker's java command line only. The bare jar name would also
+# match a command that mentions the file, such as wget -O dns-sinkhole.jar.
+RAB_PROCESS='[-]jar [^ ]*dns-sinkhole[.]jar'
 RAB_LOG=data/backend.log
 RAB_LOG_MAX_BYTES=1048576
 
@@ -17,7 +20,7 @@ rab_env() {
 }
 
 rab_pids() {
-    pgrep -f "$RAB_JAR" 2>/dev/null
+    pgrep -f "$RAB_PROCESS" 2>/dev/null
 }
 
 # Prints "running" if any backend process exists, else "stopped".
@@ -72,14 +75,14 @@ rab_start() {
 rab_stop() {
     rab_env
     if [ -z "$(rab_pids)" ]; then echo "Not running"; return 0; fi
-    pkill -f "$RAB_JAR"
+    pkill -f "$RAB_PROCESS"
     i=0
     while [ -n "$(rab_pids)" ] && [ "$i" -lt 20 ]; do
         sleep 1
         i=$((i + 1))
     done
     if [ -n "$(rab_pids)" ]; then
-        pkill -9 -f "$RAB_JAR"
+        pkill -9 -f "$RAB_PROCESS"
         echo "Force-stopped after 20 s"
     else
         echo "Stopped"
