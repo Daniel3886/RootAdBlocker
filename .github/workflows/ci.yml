@@ -41,3 +41,5 @@ jobs:
           sudo env "PATH=$PATH" sh src/test/sh/migrate_test.sh target/dns-sinkhole.jar
       - name: Control the blocker from the terminal
         run: sudo env "PATH=$PATH" sh src/test/sh/rootadblocker_test.sh target/dns-sinkhole.jar
+      - name: Install from one command
+        run: sudo env "PATH=$PATH" sh src/test/sh/install_test.sh target/dns-sinkhole.jar
