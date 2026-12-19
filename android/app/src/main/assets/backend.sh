@@ -40,11 +40,11 @@ rab_own() {
 # $1: install folder on the device (the one holding dns-sinkhole.jar).
 rab_start() {
     rab_env
-    cd "$1" 2>/dev/null || { echo "Folder not found: $1"; return 2; }
-    [ -f "$RAB_JAR" ] || {
+    [ -f "$1/$RAB_JAR" ] || {
         echo "Nothing is installed in the install folder yet. Open Settings and tap Update to install the latest release."
         return 3
     }
+    cd "$1" || return 2
     [ -x "$PREFIX/bin/java" ] || { echo "Install Java in Termux: pkg install openjdk-17"; return 4; }
     here=$(pwd -P)
     # pgrep finds a copy started from an old clone too. Its working folder
@@ -105,6 +105,13 @@ rab_installed() {
 # Keeps the previous jar as .bak and restarts the backend only if it was running.
 rab_install() {
     rab_env
+    # The first Update makes the install folder, so nothing has to be typed
+    # in Termux. It gets the owner of the folder it's in, the Termux home.
+    if [ ! -d "$1" ]; then
+        parent=$(dirname "$1")
+        [ -d "$parent" ] || { echo "Folder not found: $parent"; return 2; }
+        mkdir -p "$1" && chown "$(stat -c %u:%g "$parent")" "$1"
+    fi
     cd "$1" 2>/dev/null || { echo "Folder not found: $1"; return 2; }
     [ -f "$2" ] || { echo "Downloaded release not found: $2"; return 5; }
     mkdir -p data
