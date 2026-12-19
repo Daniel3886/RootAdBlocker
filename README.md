@@ -1,4 +1,4 @@
-# RootAdBlocker (Spring Boot, running on a rooted Android device via Termux)
+# RootAdBlocker (Spring Boot DNS blocker for rooted Android, with an Android app to run it)
 
 ## What this is
 
@@ -11,6 +11,11 @@ lookups, checks each domain against a blocklist, and either kills the request (a
 Any spare rooted Android phone or tablet works as the host — this was
 originally built and tested on an old low-spec Samsung j2 pro to prove that even
 years-old, underpowered hardware is enough to run this reliably.
+
+You run it with the [Android app](#android-app): start and stop the blocker,
+watch queries, manage rules and install updates from the phone. Termux
+provides Java and the blocklist download. The [Setup](#setup) steps also show
+how to run it from Termux by hand, which works the same way.
 
 ## What's here
 
@@ -176,6 +181,10 @@ So the IP you SSH/connect to never changes, set a **DHCP/static lease** on
 your router for the device's Wi-Fi MAC address (Settings → About device →
 Status → Wi-Fi MAC address).
 
+With the [Android app](#android-app), do step 5 for the folder and the
+blocklist, then the app does steps 6 and 7: tap **Update** in Settings, then
+**Start** on Control. Read on to do them by hand in Termux.
+
 ### 5. Make the install folder
 
 Run these in Termux, not as root, so the folder belongs to the Termux user
@@ -321,6 +330,12 @@ rooted phone and replaces the Termux commands above with buttons:
   the API port, and start on boot. **Copy from an old setup** runs
   `scripts/migrate.sh` for you, see
   [Moving from a clone](#moving-from-a-clone-to-the-install-folder).
+
+| Control | Queries | Rules | Settings |
+|---|---|---|---|
+| ![Control screen](docs/screenshots/control.png) | ![Queries screen](docs/screenshots/queries.png) | ![Rules screen](docs/screenshots/rules.png) | ![Settings screen](docs/screenshots/settings.png) |
+
+The screens above show sample data.
 
 The app talks to the REST API on `127.0.0.1:8080` and needs root from Magisk and
 Java from Termux (`pkg install openjdk-17`). It runs `dns-sinkhole.jar` from the
