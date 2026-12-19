@@ -28,16 +28,29 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+      # Debug only: release builds need the signing key, which only the
+      # Release workflow gets.
+      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
       # Settings runs the migration script from the APK's assets.
       - name: Check the APK bundles migrate.sh
-        run: unzip -l app/build/outputs/apk/release/app-release.apk assets/migrate.sh
+        run: unzip -l app/build/outputs/apk/debug/app-debug.apk assets/migrate.sh
+      # Tests the release signing and versionCode without the real key.
+      - name: Sign a release build with a throwaway key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -alias throwaway -keyalg RSA -keysize 2048 \
+            -validity 1 -storepass throwaway -dname CN=throwaway
+          RAB_KEYSTORE_FILE="$RUNNER_TEMP/throwaway.jks" RAB_KEYSTORE_PASSWORD=throwaway RAB_KEY_ALIAS=throwaway \
+            RAB_KEY_PASSWORD=throwaway RAB_VERSION=1.2.10 ./gradlew --no-daemon assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
+          grep -q 'CN=throwaway' <<< "$("$tools/apksigner" verify --print-certs "$apk")"
+          grep -q "versionCode='1002010' versionName='1.2.10'" <<< "$("$tools/aapt2" dump badging "$apk")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: rootadblocker-app
           path: |
-            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
             android/app/build/reports/
           if-no-files-found: warn
 

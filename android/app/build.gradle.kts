@@ -49,8 +49,9 @@ android {
             isMinifyEnabled = false
             // Every release must be signed with the same key, or it can't
             // install over the last one. On CI a missing key fails the build
-            // ("Keystore file not set") instead of falling back to the debug
-            // key. Local builds without it still use the debug key.
+            // (SigningConfig "release" is missing required property
+            // "storeFile") instead of falling back to the debug key. Local
+            // builds without it still use the debug key.
             signingConfig = signingConfigs.getByName(if (keystore != null || onCi) "release" else "debug")
         }
     }
