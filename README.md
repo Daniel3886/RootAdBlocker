@@ -355,6 +355,7 @@ For testing a change, build a debug APK:
 
 ```bash
 cd android
+./gradlew spotlessApply   # formats the Kotlin code, which CI checks
 ./gradlew assembleDebug
 ```
 

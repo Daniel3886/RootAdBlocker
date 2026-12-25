@@ -4,10 +4,10 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Typeface
+import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
-import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -103,8 +103,14 @@ class QueriesFragment : Fragment() {
             entry.clientIp,
             Times.format(Times.parseMillis(entry.timestamp), "HH:mm:ss"),
         )
-        sheet.allowAction.setOnClickListener { dialog.dismiss(); addRule(entry.domain, block = false) }
-        sheet.blockAction.setOnClickListener { dialog.dismiss(); addRule(entry.domain, block = true) }
+        sheet.allowAction.setOnClickListener {
+            dialog.dismiss()
+            addRule(entry.domain, block = false)
+        }
+        sheet.blockAction.setOnClickListener {
+            dialog.dismiss()
+            addRule(entry.domain, block = true)
+        }
         sheet.copyAction.setOnClickListener {
             dialog.dismiss()
             context.getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData.newPlainText(entry.domain, entry.domain))

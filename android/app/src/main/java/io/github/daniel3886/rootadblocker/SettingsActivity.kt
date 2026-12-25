@@ -113,7 +113,9 @@ class SettingsActivity : AppCompatActivity() {
             resetMigrateButton()
             when (folders.size) {
                 0 -> showMessage(R.string.migrate, getString(R.string.migrate_none))
+
                 1 -> confirmMigrate(folders.single())
+
                 else -> MaterialAlertDialogBuilder(this@SettingsActivity)
                     .setTitle(R.string.migrate_pick)
                     .setItems(folders.map { it.substringAfterLast('/') }.toTypedArray()) { _, i -> confirmMigrate(folders[i]) }
