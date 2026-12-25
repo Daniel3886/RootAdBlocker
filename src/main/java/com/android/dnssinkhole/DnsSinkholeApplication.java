@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableScheduling
-public class DnsSinkholeApplication {
+class DnsSinkholeApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(DnsSinkholeApplication.class, args);

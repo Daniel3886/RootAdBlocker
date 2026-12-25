@@ -36,6 +36,5 @@ object ActivityLog {
     fun merge(log: List<Event>, queries: List<Event>, limit: Int = 30): List<Event> =
         (log + queries).sortedBy { it.at ?: 0L }.takeLast(limit)
 
-    fun render(events: List<Event>): String =
-        events.joinToString("\n") { "${Times.format(it.at, "HH:mm:ss")}  ${it.text}" }
+    fun render(events: List<Event>): String = events.joinToString("\n") { "${Times.format(it.at, "HH:mm:ss")}  ${it.text}" }
 }

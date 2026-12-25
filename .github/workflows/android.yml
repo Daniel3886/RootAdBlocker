@@ -30,7 +30,7 @@ jobs:
           cache: gradle
       # Debug only: release builds need the signing key, which only the
       # Release workflow gets.
-      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - run: ./gradlew --no-daemon spotlessCheck testDebugUnitTest lintDebug assembleDebug
       # Settings runs the migration script from the APK's assets.
       - name: Check the APK bundles migrate.sh
         run: unzip -l app/build/outputs/apk/debug/app-debug.apk assets/migrate.sh
